@@ -101,6 +101,22 @@ jobs:
           else
             echo 'The APK contains no native libraries; native ABI and 16 KB ELF alignment do not apply.' >> "$GITHUB_STEP_SUMMARY"
           fi
+          while IFS= read -r library; do
+            test -n "$library" || continue
+            extracted="$(mktemp)"
+            unzip -p released.apk "$library" > "$extracted"
+            load_segments=0
+            while IFS= read -r alignment; do
+              load_segments=$((load_segments + 1))
+              if (( alignment < 0x4000 )); then
+                echo "$library has a LOAD segment aligned below 16 KB: $alignment" >&2
+                exit 1
+              fi
+            done < <(readelf -lW "$extracted" | awk '$1 == "LOAD" {print $NF}')
+            rm -f "$extracted"
+            test "$load_segments" -gt 0
+            echo "$library: all LOAD segments are aligned for 16 KB pages." >> "$GITHUB_STEP_SUMMARY"
+          done < <(unzip -Z1 released.apk | grep -E '^lib/arm64-v8a/[^/]+\.so$' || true)
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

@@ -1,7 +1,7 @@
 # Graph Report - native-app-shell  (2026-12-15)
 
 ## Corpus Check
-- 168 files · ~130,460 words
+- 168 files · ~130,553 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 382 file(s) not represented in the graph (top: .xml 369, .properties 4, (none) 3)
 - WARNING: 382 of 573 files seen (67%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0aec8746`
+- Built from commit: `b194f813`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
