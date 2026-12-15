@@ -129,9 +129,10 @@ apps again. Sign-ins and site data stay inside each app and are not in the backu
 
 ## Install
 
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/arikw/wrappli"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54"></a>
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/shasan731/wrappli"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54"></a>
 
-- **Obtainium**: tap the button on your phone, or add `https://github.com/arikw/wrappli` in
+- **GitHub**: download the APK from [this fork's Releases](https://github.com/shasan731/wrappli/releases).
+- **Obtainium**: tap the button on your phone, or add `https://github.com/shasan731/wrappli` in
   Obtainium; it installs and updates Wrappli from the releases here.
 - **F-Droid**: planned.
 
@@ -147,7 +148,7 @@ was built from that commit. To check an APK you downloaded, with the
 [GitHub CLI](https://cli.github.com/):
 
 ```
-gh attestation verify wrappli-<version>.apk --repo arikw/wrappli
+gh attestation verify wrappli-<version>.apk --repo shasan731/wrappli
 ```
 
 ## For developers

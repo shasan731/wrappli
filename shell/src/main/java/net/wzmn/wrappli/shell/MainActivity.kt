@@ -38,7 +38,7 @@ open class MainActivity : Activity() {
     companion object {
         private const val ACTION_COPY = "net.wzmn.wrappli.action.COPY_LINK"
         /** Where Wrappli is published (its releases; Obtainium installs from there). */
-        private const val WRAPPLI_PAGE = "https://github.com/arikw/wrappli"
+        private const val WRAPPLI_PAGE = "https://github.com/shasan731/wrappli"
         private const val ACTION_SHARE = "net.wzmn.wrappli.action.SHARE_PAGE"
         private const val ACTION_BROWSER = "net.wzmn.wrappli.action.OPEN_IN_BROWSER"
         private const val CLOSE_SCHEME = "wrappli-close"

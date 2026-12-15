@@ -2,7 +2,7 @@
 # attached to the release is exactly that build plus a signature. When it is, GitHub attests the
 # released APK as built from this commit, which anyone can check:
 #
-#   gh attestation verify wrappli-<version>.apk --repo arikw/wrappli
+#   gh attestation verify wrappli-<version>.apk --repo shasan731/wrappli
 name: Verify release
 
 on:

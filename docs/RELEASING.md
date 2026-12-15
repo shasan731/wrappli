@@ -13,80 +13,45 @@ differently-signed Wrappli, they must uninstall the old one first — and with i
 - One release key, kept safe and backed up, used for every channel.
 - F-Droid must publish *our* signed APK (reproducible build), not one signed with F-Droid's key.
 
-## One-time setup
+## One-time GitHub setup
 
-1. **Release key** (the owner creates and keeps it; never commit it):
+1. In this fork, open **Settings → Secrets and variables → Actions**. Add a repository secret named
+   `WRAPPLI_KEYSTORE_PASSWORD` with at least 32 random characters. Back up this password privately;
+   GitHub does not show it again.
+2. On the default `master` branch, open **Actions → Create release signing key → Run workflow**.
+   GitHub generates the signing key on its runner and commits only `signing/wrappli-release.p12.enc`,
+   encrypted using the password secret. The plaintext key is never committed or uploaded. The run
+   summary shows the signing certificate SHA-256. Back up the encrypted file separately from the
+   password. The workflow refuses to create a second key over the first.
 
-   ```
-   keytool -genkeypair -v -keystore wrappli-release.jks -alias wrappli \
-     -keyalg EC -groupname secp256r1 -validity 36500 -dname "CN=Wrappli"
-   ```
-
-   Keep it outside the repository, with a backup elsewhere.
-2. **A properties file next to the keystore** (outside the repository):
-
-   ```
-   storeFile=wrappli-release.jks
-   storePassword=...
-   keyAlias=wrappli
-   keyPassword=...
-   ```
-
-   Point `WRAPPLI_KEYSTORE` at it when building; `scripts/gradle` mounts only that file and the
-   keystore it names, read-only. Without it, the release APK is unsigned.
-
-   ```
-   WRAPPLI_KEYSTORE=/path/to/wrappli-release.properties scripts/gradle :manager:assembleRelease
-   ```
-
-   (A `keystore.properties` in the project root, git-ignored, works too.)
-3. Certificate SHA-256, for F-Droid's `AllowedAPKSigningKeys`:
-
-   ```
-   $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs wrappli-0.1.0.apk
-   ```
+The password is necessary because GitHub Actions cannot automatically save its newly generated key
+as a repository secret. The encrypted file and password together preserve the signing identity
+for every future update.
 
 ## Every release
 
-1. Set `versionCode` (+1) and `versionName` in `manager/build.gradle.kts`.
-2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (≤ 500 characters).
-3. Unit tests and the release build:
+1. In code, increment `versionCode` and set `versionName` in `manager/build.gradle.kts`. Add
+   `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (at most 500 characters).
+2. After GitHub Actions checks pass on `master`, open **Actions → Publish Wrappli APK → Run workflow**.
+   The workflow decrypts the key only on its ephemeral runner, builds and signs the manager APK in
+   the pinned container, checks its signature, and publishes `wrappli-<versionName>.apk` under
+   [this fork's Releases](https://github.com/shasan731/wrappli/releases).
+3. The workflow dispatches **Verify release**. This independently rebuilds the tag without the
+   signing key, checks that the released APK is the same build plus its signature, and attests it.
+   Check that run before sharing the APK. To inspect an attestation:
 
    ```
-   scripts/gradle test :manager:assembleRelease
+   gh attestation verify wrappli-<version>.apk --repo shasan731/wrappli
    ```
 
-4. **Smoke test the shrunk build** on a phone. R8 may break code that is reached by reflection;
-   the `smoke` build type is the release build as a separate app (`net.wzmn.wrappli.smoke`), so it
-   installs next to an existing Wrappli:
-
-   ```
-   scripts/gradle :manager:assembleSmoke
-   adb install manager/build/outputs/apk/smoke/manager-smoke.apk
-   ```
-
-   Create an app for a site you do not already have (e.g. example.org), open it, edit it, remove
-   it; then uninstall the smoke app.
-5. **Reproducibility check**: build twice from a clean tree and compare. (2026-11-27: two clean
-   builds in the builder container gave identical APKs. F-Droid's build server is a different
-   environment; its own check is the real test.)
-
-   ```
-   scripts/gradle clean :manager:assembleRelease && sha256sum manager/build/outputs/apk/release/*.apk
-   ```
-
-6. Tag `v<versionName>`, push, and create a GitHub release with the APK named
-   `wrappli-<versionName>.apk` (the name F-Droid's `Binaries:` line expects).
-7. Publishing the release starts the **Verify release** workflow
-   (`.github/workflows/verify-release.yml`): it builds the tag without the signing key in the same
-   container, checks with `apksigcopier` that the released APK is that build plus our signature,
-   and attests the released APK (`gh attestation verify wrappli-<version>.apk --repo arikw/wrappli`).
-   If it fails, the release is not reproducible: find out why before the next one. It can be run
-   again by hand for any tag (Actions → Verify release → Run workflow).
+Keep the password and encrypted key for recovery. Losing both means installed Wrappli users cannot
+receive compatible updates, and the keys it keeps for their generated apps would be lost if they
+had to reinstall. The older local `WRAPPLI_KEYSTORE` properties-file option remains for development;
+public releases use GitHub Actions only.
 
 ## Obtainium
 
-Users add `https://github.com/arikw/wrappli`. Obtainium picks the APK from the latest release.
+Users add `https://github.com/shasan731/wrappli`. Obtainium picks the APK from the latest release.
 
 ## F-Droid
 

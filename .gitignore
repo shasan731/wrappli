@@ -21,3 +21,4 @@ CLAUDE.md
 /graphify-out/manifest.json
 /.worktrees/
 /.superpowers/
+/.release-signing/
