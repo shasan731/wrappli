@@ -91,7 +91,7 @@ jobs:
         if: matrix.api-level == '37.0'
         run: |
           sdk="$ANDROID_HOME/cmdline-tools"
-          yes | "$sdk/latest/bin/sdkmanager" --install 'cmdline-tools;latest' > /dev/null
+          "$sdk/latest/bin/sdkmanager" --install 'cmdline-tools;latest' < /dev/null > /dev/null
           if [ -d "$sdk/latest-2" ]; then
             mv "$sdk/latest" "$sdk/preinstalled"
             mv "$sdk/latest-2" "$sdk/latest"
