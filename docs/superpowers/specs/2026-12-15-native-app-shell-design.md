@@ -18,7 +18,7 @@ The shell cannot make arbitrary website layouts or animations native. Site navig
 
 ## Approaches
 
-1. **Compact app bar for new apps (working choice).** App name plus overflow, with contextual subtitle for page title or external-site address. Actions stay discoverable. It costs a small amount of vertical space. Existing display choices remain in force. This is the recommended default and requires confirmation from the user.
+1. **Compact app bar for new apps (chosen).** App name plus overflow, with contextual subtitle for page title or external-site address. Actions stay discoverable. It costs a small amount of vertical space. Existing display choices remain in force. The user selected this as the default.
 2. **Content first with floating menu.** Uses the existing edge tab by default. It maximizes page space but the tab can overlap site controls and is less obvious to new users.
 3. **Auto hiding app bar.** Recovers space during scrolling. The current header implementation documents that changing WebView height while scrolling makes the page jump, so this carries the highest compatibility risk.
 
