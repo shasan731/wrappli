@@ -53,8 +53,13 @@ class ShellUiSmokeTest {
                 web(activity).evaluateJavascript("history.pushState({}, '', '/second')", null)
             }
             await(scenario) { web(it).url?.endsWith("/second") == true && web(it).canGoBack() }
+            var historyIndex = -1
+            scenario.onActivity { historyIndex = web(it).copyBackForwardList().currentIndex }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            await(scenario) { web(it).url?.endsWith("/one") == true }
+            await(scenario) { activity ->
+                val page = web(activity)
+                !activity.isFinishing && page.copyBackForwardList().currentIndex < historyIndex && page.canGoForward()
+            }
         }
     }
 
