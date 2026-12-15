@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-trap 'adb logcat -d -t 400 2>/dev/null | tail -n 200 || true' ERR
+trap 'adb logcat -d -b crash 2>/dev/null | tail -n 200 || true' ERR
 
 for attempt in {1..30}; do
     if adb shell pm path android >/dev/null 2>&1; then

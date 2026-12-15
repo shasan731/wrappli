@@ -13,6 +13,10 @@ on:
       tag:
         description: Release tag to verify (for example v0.1.7)
         required: true
+      api_levels:
+        description: JSON array of Android API levels for install checks
+        required: false
+        default: '[29,35,"37.0"]'
 
 permissions:
   contents: read
@@ -74,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [29, 35, '37.0']
+        api-level: ${{ fromJSON(inputs.api_levels || '[29,35,"37.0"]') }}
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
