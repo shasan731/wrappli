@@ -1,18 +1,18 @@
 # Graph Report - native-app-shell  (2026-12-15)
 
 ## Corpus Check
-- 168 files · ~130,315 words
+- 168 files · ~130,322 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 382 file(s) not represented in the graph (top: .xml 369, .properties 4, (none) 3)
 - WARNING: 382 of 573 files seen (67%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 2563 nodes · 6221 edges · 123 communities (52 shown, 71 thin omitted)
+- 2564 nodes · 6222 edges · 130 communities (62 shown, 68 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 208 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `81c1a3a4`
+- Built from commit: `81f7faaf`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,13 +21,13 @@
 - UserScriptsModel
 - ManagerLink
 - .onMessage
-- AppsWidget.kt
+- Installer.kt
 - Readability.js
 - manager/MainActivity.kt
 - PopupHost.kt
 - ErrorScreen.kt
 - .restore
-- BackgroundRead.kt
+- .apply
 - ManagerController
 - Activity
 - .parse
@@ -39,7 +39,7 @@
 - PushReceiver.kt
 - MainActivity
 - ApkEngineTest.kt
-- .onCreate
+- .load
 - steps
 - .read
 - MenuTab
@@ -47,9 +47,10 @@
 - LinkPattern
 - net.wzmn.wrappli.yml
 - android
+- AppLock.kt
 - AdBlock.kt
-- SitePermissions
-- android
+- ConnectionProblems
+- AppStore
 - SigningKey
 - .forHost
 - AppUpdates
@@ -65,9 +66,9 @@
 - SiteFetcher
 - NotificationsScreen.kt
 - OtherApps.kt
+- FindInPage.kt
 - AlignedZipWriter
 - with
-- PushListenerService.kt
 - steps
 - BaseAdapter
 - ShellUiSmokeTest.kt
@@ -75,51 +76,61 @@
 - steps
 - TinyWebSocket.kt
 - .remember
-- LinkDomainsTest
+- PageLoading
 - Model.kt
 - MetadataReporter
 - WebPush
 - SettingsPage
 - SiteDataProvider
-- .refresh
+- .build
 - .resolve
 - .onNewIntent
 - MediaWatch.kt
 - ManagerBackupAgent.kt
 - CopyShellTemplate
-- .filter
+- PushListenerService
 - Test
 - ApkEngineTest
-- WebPageReader.kt
-- build
-- AppLock.kt
-- Callback
+- .parse
+- AppLanguage.kt
+- BackgroundRead.kt
+- .parse
 - LinkHandler
+- AppStore.kt
 - ShellConfig
+- .onCreate
 - .takesLive
-- intent
-- assertequals
+- Factory
+- .write
+- AppsWidget.kt
+- DomainSet
 - Downloads
+- WebPageReader.kt
+- resolveHeaderVisible
 - Native feel for generated Android apps
+- .onCreateContextMenu
 - Wrappli
-- ApkEngine.kt
+- ScrollWatch.kt
+- AppsWidget
 - Developing Wrappli
-- Kind
+- AppUsage
 - README.md
 - dp
 - Builds
+- SiteReports
 - Releasing Wrappli
 - Review Focus
+- ShareChosen.kt
+- shouldEndLoadingForError
 - GitHub release design
 - Licensing
-- IconTintMode
+- SettingVersionsTest.kt
 - AGENTS.md
 - run-emulator-tests.sh
+- IconRasterScriptTest
 - install-released-apk.sh
 - .since
-- .show
-- DownloadHooks
-- .intercept
+- WebPush.kt
 
 ## God Nodes (most connected - your core abstractions)
 1. `MainActivity` - 93 edges
@@ -140,50 +151,50 @@
   docs/DEVELOPMENT.md → webmanifest/src/main/kotlin/net/wzmn/wrappli/webmanifest/AdFilters.kt
 - `Ad blocking, reader view, zoom` --references--> `AdBlocker`  [INFERRED]
   docs/DEVELOPMENT.md → shell/src/main/java/net/wzmn/wrappli/shell/AdBlocker.kt
+- `Push notifications` --references--> `PushSetupActivity`  [INFERRED]
+  docs/DEVELOPMENT.md → manager/src/main/java/net/wzmn/wrappli/manager/PushListenerService.kt
 - `Push notifications` --references--> `SitePermissions`  [INFERRED]
   docs/DEVELOPMENT.md → shell/src/main/java/net/wzmn/wrappli/shell/SitePermissions.kt
-- `Push notifications` --references--> `WebPushCrypto`  [INFERRED]
-  docs/DEVELOPMENT.md → webmanifest/src/main/kotlin/net/wzmn/wrappli/webmanifest/WebPushCrypto.kt
 
 ## Import Cycles
 - None detected.
 
-## Communities (123 total, 71 thin omitted)
+## Communities (130 total, 68 thin omitted)
 
 ### Community 1 - "UserScriptsModel"
-Cohesion: 0.06
-Nodes (20): ScriptOffer, UpdateState, CHECKING, FAILED, LATEST, UPDATED, UserScriptsModel, NotAScript (+12 more)
+Cohesion: 0.07
+Nodes (15): ScriptOffer, UserScriptsModel, NotAScript, TooBig, LinkDialog(), ScriptOfferDialog(), ScriptPage(), sitesText() (+7 more)
 
-### Community 2 - "ManagerLink"
-Cohesion: 0.15
-Nodes (3): AdBlocker, Lists, ManagerLink
-
-### Community 4 - "AppsWidget.kt"
-Cohesion: 0.06
-Nodes (13): AppsWidget, AppsWidgetService, Entry, Factory, OpenAppActivity, AppUsage, Installer, InstallEvent (+5 more)
+### Community 4 - "Installer.kt"
+Cohesion: 0.21
+Nodes (6): Installer, InstallEvent, Failure, NeedsConfirmation, Success, InstallReceiver
 
 ### Community 5 - "Readability.js"
 Cohesion: 0.09
 Nodes (54): _clean(), _cleanClasses(), _cleanConditionally(), _cleanHeaders(), _cleanMatchedNodes(), _cleanStyles(), _everyNode(), _fixLazyImages() (+46 more)
 
 ### Community 7 - "PopupHost.kt"
-Cohesion: 0.05
-Nodes (10): Task 3: First paint, progress, and error loading, FindInPage, TextWatcher, PageLoading, PopupHost, WebChromeClient, WebViewClient, WebViewClient (+2 more)
+Cohesion: 0.11
+Nodes (4): PopupHost, WebChromeClient, WebViewClient, WebViewClient
+
+### Community 8 - "ErrorScreen.kt"
+Cohesion: 0.10
+Nodes (12): ErrorScreen, Kind, HTTP_404, HTTP_4XX, HTTP_5XX, HTTP_DENIED, NOT_FOUND, OFFLINE (+4 more)
 
 ### Community 9 - ".restore"
-Cohesion: 0.08
-Nodes (11): AppOrder, AppSiteData, Cert, Data, Permission, Backups, RestoreResult, KeyConflict (+3 more)
+Cohesion: 0.11
+Nodes (9): AppOrder, AppSiteData, Cert, Data, Permission, Backups, RestoreResult, KeyConflict (+1 more)
 
-### Community 10 - "BackgroundRead.kt"
-Cohesion: 0.06
-Nodes (9): Appearance, BackgroundRead, WebViewClient, ReadSiteReceiver, Identity, WebMessageCallback, WorkerMessages, UserAgents (+1 more)
+### Community 10 - ".apply"
+Cohesion: 0.11
+Nodes (4): Appearance, Identity, WorkerMessages, UserAgents
 
 ### Community 11 - "ManagerController"
-Cohesion: 0.17
-Nodes (3): SharedLinkDialog(), EditState, ManagerController
+Cohesion: 0.10
+Nodes (3): AppLauncher, EditState, ManagerController
 
 ### Community 12 - "Activity"
-Cohesion: 0.09
+Cohesion: 0.08
 Nodes (6): AppHosts, AppLock, ActivityLifecycleCallbacks, AuthenticationCallback, HostPatterns, HostPatternsTest
 
 ### Community 13 - ".parse"
@@ -191,28 +202,28 @@ Cohesion: 0.25
 Nodes (3): Urls, Sizes, WebManifestParser
 
 ### Community 16 - "AdBlockScreen.kt"
-Cohesion: 0.11
+Cohesion: 0.07
 Nodes (10): AdBlockNav, AdBlockScreen(), ago(), ListChoice(), packLabel(), Preset, AGGRESSIVE, EXTREME (+2 more)
-
-### Community 17 - "AppRecord"
-Cohesion: 0.06
-Nodes (18): AppFactory, AppRecord, AppStore, backgroundShows(), Field, IconCutout, IconShape, MenuStyle (+10 more)
 
 ### Community 18 - "AdFilters"
 Cohesion: 0.13
 Nodes (6): AdFilters, Address, Hide, NetRule, PageException, AdFiltersTest
 
+### Community 19 - "ManagerController.kt"
+Cohesion: 0.12
+Nodes (4): SharedLinkDialog(), Draft, Shared, SharedLink
+
 ### Community 20 - "PushReceiver.kt"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (7): Push notifications, PushDistributorLegacyReceiver, PushDistributorReceiver, PushDelivery, WebChromeClient, WebViewClient, PushReceiver
 
-### Community 23 - ".onCreate"
-Cohesion: 0.17
-Nodes (3): AppLauncher, appColors(), ThemeSetting
+### Community 22 - "ApkEngineTest.kt"
+Cohesion: 0.13
+Nodes (4): ApkEngine, LauncherIcon, ShellSpec, DemoApk
 
 ### Community 24 - "steps"
-Cohesion: 0.06
-Nodes (40): GH_TOKEN, TAG, tag, env, runs-on, steps, strategy, jobs (+32 more)
+Cohesion: 0.05
+Nodes (41): GH_TOKEN, TAG, tag, env, runs-on, steps, strategy, jobs (+33 more)
 
 ### Community 25 - ".read"
 Cohesion: 0.27
@@ -222,20 +233,32 @@ Nodes (5): BackupFile, Contents, NotABackup, WrongPassword, BackupFileTest
 Cohesion: 0.06
 Nodes (9): HomeScreen, MenuTab, Drag, Edge, BOTTOM, LEFT, RIGHT, TOP (+1 more)
 
+### Community 27 - "AppSettingsActivity.kt"
+Cohesion: 0.11
+Nodes (3): AppSettingsActivity, PushBootReceiver, UpdateActivity
+
 ### Community 29 - "net.wzmn.wrappli.yml"
 Cohesion: 0.12
 Nodes (15): AuthorName, AuthorWebSite, AutoName, AutoUpdateMode, Binaries, Categories, Changelog, CurrentVersion (+7 more)
+
+### Community 30 - "android"
+Cohesion: 0.09
+Nodes (3): WebChromeClient, ShellClient, VideoPosters
+
+### Community 31 - "AppLock.kt"
+Cohesion: 0.11
+Nodes (4): ConfirmIdentity, AuthenticationCallback, ChoiceDialog, Choice
 
 ### Community 32 - "AdBlock.kt"
 Cohesion: 0.08
 Nodes (18): catalogFile(), dir(), domainsFile(), Entry, filtersFile(), isOn(), load(), prefs() (+10 more)
 
-### Community 33 - "SitePermissions"
-Cohesion: 0.05
-Nodes (14): LanguageSetting, LegacyPushNames, PushListenerService, PushSetupActivity, Step, ASK, BATTERY_REFUSED, SitePermissions (+6 more)
+### Community 33 - "ConnectionProblems"
+Cohesion: 0.07
+Nodes (10): ConnectionProblems, Trusted, LocalNetwork, SitePermissions, Kind, CAMERA, LOCATION, MICROPHONE (+2 more)
 
 ### Community 39 - "OtherAppLinks.kt"
-Cohesion: 0.16
+Cohesion: 0.14
 Nodes (6): Choice, choices(), mode(), prefs(), set(), setMode()
 
 ### Community 40 - "LinkChoices"
@@ -247,28 +270,40 @@ Cohesion: 0.24
 Nodes (3): WebPushCrypto, Keys, WebPushCryptoTest
 
 ### Community 42 - ".onCreate"
-Cohesion: 0.14
+Cohesion: 0.16
 Nodes (4): Ad blocking, reader view, zoom, Reader, ReaderActivity, WebViewClient
 
 ### Community 43 - "HeaderBar"
-Cohesion: 0.14
+Cohesion: 0.13
 Nodes (5): HeaderBar, Toggle, PageMenu, Item, Quick
 
+### Community 44 - "LinkDomains"
+Cohesion: 0.18
+Nodes (3): LinkDomains, Statements, LinkDomainsTest
+
+### Community 45 - "Icons"
+Cohesion: 0.19
+Nodes (3): IconTintMode, Icons, PickerLayers
+
 ### Community 46 - "ManagerController.kt"
-Cohesion: 0.16
-Nodes (5): ColorField(), DraftScreen(), Draft, CssColor, CssColorTest
+Cohesion: 0.12
+Nodes (5): ColorField(), DraftScreen(), appColors(), CssColor, CssColorTest
 
 ### Community 47 - "ShellInsets.kt"
 Cohesion: 0.08
 Nodes (23): Completion check, File map, Global Constraints, Native App Shell Implementation Plan, Review Focus, Task 1: Back behavior and shell CI, Task 2: Edge-to-edge, bars, and keyboard, Task 4: Compact chrome, transitions, and regression pass (+15 more)
 
 ### Community 48 - "SiteFetcher"
-Cohesion: 0.34
-Nodes (6): FetchedSite, SiteFetcher, NoAnswer, Read, Source, Step
+Cohesion: 0.22
+Nodes (7): FetchedSite, SiteFetcher, NoAnswer, Read, Source, Step, HtmlPageReader
 
 ### Community 49 - "NotificationsScreen.kt"
-Cohesion: 0.13
-Nodes (3): ago(), Choice(), statusLine()
+Cohesion: 0.09
+Nodes (12): ago(), AppPush, Choice(), Decision, NotificationsScreen(), SiteRow, statusLine(), UpdateState (+4 more)
+
+### Community 50 - "OtherApps.kt"
+Cohesion: 0.16
+Nodes (3): IntentLinks, OtherApps, App
 
 ### Community 53 - "with"
 Cohesion: 0.06
@@ -283,36 +318,60 @@ Cohesion: 0.09
 Nodes (22): concurrency, cancel-in-progress, group, if, runs-on, steps, WRAPPLI_KEYSTORE_PASSWORD, jobs (+14 more)
 
 ### Community 61 - ".remember"
-Cohesion: 0.21
-Nodes (17): ActionCard(), AppCard(), AppIcon(), AppMenu(), AppTile(), HomeScreen(), livePushApps(), NotificationsCard() (+9 more)
+Cohesion: 0.20
+Nodes (14): ActionCard(), AppCard(), AppIcon(), AppMenu(), AppTile(), HomeScreen(), livePushApps(), NotificationsCard() (+6 more)
+
+### Community 63 - "PageLoading"
+Cohesion: 0.35
+Nodes (3): Task 3: First paint, progress, and error loading, PageLoading, PageLoadingTest
 
 ### Community 64 - "Model.kt"
-Cohesion: 0.33
-Nodes (8): IconRef, IconSource, APPLE_TOUCH, FAVICON, LINK, MANIFEST, ManifestShortcut, WebManifest
+Cohesion: 0.24
+Nodes (9): IconRef, IconSource, APPLE_TOUCH, FAVICON, LINK, MANIFEST, ManifestShortcut, SiteMetadata (+1 more)
 
 ### Community 67 - "SettingsPage"
 Cohesion: 0.15
 Nodes (12): SettingsPage, ADVANCED, BEHAVIOR, DETAILS, ICON, LOOK, MAIN, MEDIA (+4 more)
 
 ### Community 68 - "SiteDataProvider"
-Cohesion: 0.07
-Nodes (5): ConnectionProblems, Trusted, SiteDataProvider, TextAndZoom, OnSeekBarChangeListener
+Cohesion: 0.12
+Nodes (3): SiteDataProvider, TextAndZoom, OnSeekBarChangeListener
 
 ### Community 70 - ".resolve"
-Cohesion: 0.18
-Nodes (5): HtmlPageReader, PageInfo, RawLink, SiteMetadataResolver, SiteMetadataResolverTest
+Cohesion: 0.22
+Nodes (4): PageInfo, RawLink, SiteMetadataResolver, SiteMetadataResolverTest
 
-### Community 78 - "WebPageReader.kt"
-Cohesion: 0.06
-Nodes (11): WebIconRasterizer, WebViewClient, IconRasterScript, Result, Failed, Pending, Png, Parser (+3 more)
+### Community 78 - ".parse"
+Cohesion: 0.15
+Nodes (7): Result, Failed, Pending, Png, Parser, JsonException, JsonTest
+
+### Community 80 - "BackgroundRead.kt"
+Cohesion: 0.24
+Nodes (3): BackgroundRead, WebViewClient, ReadSiteReceiver
 
 ### Community 82 - "LinkHandler"
 Cohesion: 0.24
 Nodes (3): AppSettingsState, AppLinks, LinkHandler
 
-### Community 90 - "assertequals"
-Cohesion: 0.05
-Nodes (11): SettingVersionsTest, shouldEndLoadingForError(), resolveHeaderVisible(), LoadErrorPolicyTest, ShellChromeTest, DomainSet, Builder, DomainSetTest (+3 more)
+### Community 83 - "AppStore.kt"
+Cohesion: 0.18
+Nodes (9): backgroundShows(), Field, IconCutout, IconShape, MenuStyle, PullAction, siteChanges(), SiteSnapshot (+1 more)
+
+### Community 85 - ".onCreate"
+Cohesion: 0.20
+Nodes (4): PushSetupActivity, Step, ASK, BATTERY_REFUSED
+
+### Community 89 - "AppsWidget.kt"
+Cohesion: 0.29
+Nodes (3): AppsWidgetService, Entry, OpenAppActivity
+
+### Community 90 - "DomainSet"
+Cohesion: 0.14
+Nodes (4): Lists, DomainSet, Builder, DomainSetTest
+
+### Community 92 - "WebPageReader.kt"
+Cohesion: 0.09
+Nodes (4): WebIconRasterizer, WebViewClient, IconRasterScript, PageMarks
 
 ### Community 95 - "Native feel for generated Android apps"
 Cohesion: 0.14
@@ -322,17 +381,9 @@ Nodes (13): Approaches, Goals and boundaries, Implementation areas, Insets, bars
 Cohesion: 0.20
 Nodes (10): Features, For developers, Install, License, Screenshots, The APK is built from this code, The signing key: back it up, What these apps are not (+2 more)
 
-### Community 106 - "ApkEngine.kt"
-Cohesion: 0.32
-Nodes (3): ApkEngine, LauncherIcon, ShellSpec
-
 ### Community 107 - "Developing Wrappli"
 Cohesion: 0.22
 Nodes (9): Build, Conventions, Developing Wrappli, How an app is made, Manager and apps talking, Modules, Tests, The idea (+1 more)
-
-### Community 108 - "Kind"
-Cohesion: 0.20
-Nodes (10): Kind, HTTP_404, HTTP_4XX, HTTP_5XX, HTTP_DENIED, NOT_FOUND, OFFLINE, OTHER (+2 more)
 
 ### Community 109 - "README.md"
 Cohesion: 0.36
@@ -359,24 +410,24 @@ Cohesion: 0.40
 Nodes (5): 1. GNU GPL v3.0 or later — free, 2. Commercial license — on request, Licensing, Third-party code, Why both
 
 ## Knowledge Gaps
-- **58 isolated node(s):** `Failed`, `Pending`, `CHECKING`, `FAILED`, `LATEST` (+53 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 503 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **71 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **58 isolated node(s):** `GRADLE_USER_HOME`, `Failed`, `Pending`, `CHECKING`, `FAILED` (+53 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 504 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **68 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `MainActivity` connect `MainActivity` to `SiteActions`, `ManagerLink`, `PopupHost.kt`, `ErrorScreen.kt`, `.restore`, `Activity`, `MenuTab`, `android`, `AdBlock.kt`, `SitePermissions`, `android`, `AppUpdates`, `HeaderBar`, `OtherApps.kt`, `ShellUiSmokeTest.kt`, `shell/MainActivity.kt`, `MetadataReporter`, `SiteDataProvider`, `.onNewIntent`, `MediaWatch.kt`, `ShellConfig`, `Downloads`, `Native feel for generated Android apps`, `.close`, `.onRequestPermissionsResult`?**
-  _High betweenness centrality (0.161) - this node is a cross-community bridge._
+- **Why does `MainActivity` connect `MainActivity` to `SiteActions`, `ManagerLink`, `PopupHost.kt`, `ErrorScreen.kt`, `Activity`, `MenuTab`, `android`, `AdBlock.kt`, `ConnectionProblems`, `AppUpdates`, `HeaderBar`, `OtherApps.kt`, `FindInPage.kt`, `ShellUiSmokeTest.kt`, `shell/MainActivity.kt`, `PageLoading`, `MetadataReporter`, `.onNewIntent`, `MediaWatch.kt`, `ShellConfig`, `Downloads`, `Native feel for generated Android apps`, `.onCreateContextMenu`, `ScrollWatch.kt`, `.close`, `.onRequestPermissionsResult`?**
+  _High betweenness centrality (0.158) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `MainActivity` (e.g. with `ConnectionProblems` and `Downloads`) actually correct?**
   _`MainActivity` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Failed`, `Pending`, `CHECKING` to the rest of the system?**
+- **What connects `GRADLE_USER_HOME`, `Failed`, `Pending` to the rest of the system?**
   _58 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `UserScriptsModel` be split into smaller, more focused modules?**
-  _Cohesion score 0.05871725383920506 - nodes in this community are weakly interconnected._
-- **Why does `LinkHandler` connect `LinkHandler` to `Model.kt`, `manager/MainActivity.kt`, `MetadataReporter.kt`, `.parse`, `AppRecord`, `ManagerController.kt`, `ShellConfig`, `ApkEngineTest.kt`, `assertequals`, `LinkPattern`, `shell/MainActivity.kt`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+- **Should `SiteActions` be split into smaller, more focused modules?**
+  _Cohesion score 0.1452991452991453 - nodes in this community are weakly interconnected._
+- **Why does `LinkHandler` connect `LinkHandler` to `Model.kt`, `.build`, `manager/MainActivity.kt`, `MetadataReporter.kt`, `.parse`, `AppRecord`, `.parse`, `ManagerController.kt`, `AppStore.kt`, `ShellConfig`, `ApkEngineTest.kt`, `LinkPattern`, `shell/MainActivity.kt`?**
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `ManagerController` (e.g. with `.onCreate()` and `UserScriptsModel`) actually correct?**
   _`ManagerController` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **Should `AppsWidget.kt` be split into smaller, more focused modules?**
-  _Cohesion score 0.05552617662612375 - nodes in this community are weakly interconnected._
+- **Should `UserScriptsModel` be split into smaller, more focused modules?**
+  _Cohesion score 0.07204968944099378 - nodes in this community are weakly interconnected._
