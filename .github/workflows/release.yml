@@ -68,10 +68,33 @@ jobs:
           docker run --rm -v "$PWD:/app" -w /app wrapp-builder \
             /opt/android-sdk/build-tools/36.0.0/apksigner verify --print-certs "$apk"
           cp "$apk" "wrappli-$VERSION.apk"
+          cp "$apk" released.apk
           {
             echo "## Wrappli $TAG"
             echo "APK SHA-256: \`$(sha256sum "wrappli-$VERSION.apk" | cut -d' ' -f1)\`"
           } >> "$GITHUB_STEP_SUMMARY"
+      - uses: android-actions/setup-android@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch signed APK on Android 10
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash .github/scripts/install-released-apk.sh
+      - name: Install and launch signed APK on Android 15
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash .github/scripts/install-released-apk.sh
       - name: Make Gradle cache readable by Actions
         if: always()
         run: if [ -d "$HOME/gradle" ]; then sudo chown -R "$(id -u):$(id -g)" "$HOME/gradle"; fi
