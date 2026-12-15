@@ -48,4 +48,5 @@ dependencies {
     implementation(libs.swiperefresh)
     // Client hints (navigator.userAgentData, Sec-CH-UA): the "Android WebView" brand -> Chromium.
     implementation(libs.webkit)
+    testImplementation(libs.junit)
 }

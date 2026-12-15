@@ -1,0 +1,28 @@
+name: Check Android shell
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build environment
+        run: docker build -t wrapp-builder - < docker/builder.Containerfile
+      - name: Test and build
+        run: |
+          docker run --rm -v "$PWD:/app" -v "$HOME/gradle:/gradle" -w /app wrapp-builder \
+            ./gradlew --console=plain --no-daemon :shell:testDebugUnitTest :shell:assembleRelease :manager:assembleRelease
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shell-test-reports
+          path: shell/build/reports/tests/
+          if-no-files-found: ignore
