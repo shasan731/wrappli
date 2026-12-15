@@ -50,16 +50,12 @@ class ShellUiSmokeTest {
                     val bottom = insets?.getInsets(WindowInsets.Type.navigationBars())?.bottom ?: 0
                     assertTrue("page stays above the navigation bar", visible.bottom <= activity.window.decorView.height - bottom + 2)
                 }
+                web(activity).clearHistory()
                 web(activity).evaluateJavascript("history.pushState({}, '', '/second')", null)
             }
             await(scenario) { web(it).url?.endsWith("/second") == true && web(it).canGoBack() }
-            var historyIndex = -1
-            scenario.onActivity { historyIndex = web(it).copyBackForwardList().currentIndex }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            await(scenario) { activity ->
-                val page = web(activity)
-                !activity.isFinishing && page.copyBackForwardList().currentIndex < historyIndex && page.canGoForward()
-            }
+            await(scenario) { activity -> !activity.isFinishing && web(activity).url?.endsWith("/one") == true }
         }
     }
 
