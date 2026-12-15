@@ -83,7 +83,7 @@ open class MainActivity : Activity() {
     private var tab: MenuTab? = null
     private var headerShown = true
     /** The header bar is on screen: chosen, and the app not set to full screen (which has the menu button). */
-    private val showHeader get() = headerShown && !config.fullScreen
+    private val showHeader get() = resolveHeaderVisible(headerShown, null, config.menuStyle, config.fullScreen)
     /** What the page plays now (audible), for the "now playing" card and the floating window. */
     private var media: MediaWatch.State? = null
     private val mediaWatch = MediaWatch { s -> onMedia(s) }
@@ -158,7 +158,8 @@ open class MainActivity : Activity() {
         // The header bar or, while it is hidden, the floating menu button: chosen in the app's own
         // menu and kept per app. The manager's setting is only where a new app starts.
         val barColor = config.themeColor ?: config.backgroundColor
-        headerShown = config.headerShown ?: prefs.getBoolean(KEY_HEADER, config.menuStyle == ShellConfig.MENU_HEADER)
+        val savedHeader = if (prefs.contains(KEY_HEADER)) prefs.getBoolean(KEY_HEADER, false) else null
+        headerShown = resolveHeaderVisible(config.headerShown, savedHeader, config.menuStyle, false)
         // Quick on/off in the menu: they take effect here at once and are kept in Wrappli, like
         // the same switches in the settings screen.
         // Named after what pulling down does: "Pull to refresh" or "Pull for reader view".
@@ -194,7 +195,7 @@ open class MainActivity : Activity() {
         val toggles = { listOfNotNull(headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
-        column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
+        column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (56 * resources.displayMetrics.density).toInt()))
         header = h
         h.canGoForward = { (popups.webView ?: web).canGoForward() }
         h.quick = ::quickShare
@@ -478,7 +479,10 @@ open class MainActivity : Activity() {
             firstPaintCover.visibility = android.view.View.VISIBLE
         } else if (firstPaintCover.visibility == android.view.View.VISIBLE && !coverHiding) {
             coverHiding = true
-            firstPaintCover.animate().alpha(0f).setDuration(150).withEndAction {
+            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                firstPaintCover.visibility = android.view.View.GONE
+                coverHiding = false
+            } else firstPaintCover.animate().alpha(0f).setDuration(150).withEndAction {
                 firstPaintCover.visibility = android.view.View.GONE
                 coverHiding = false
             }.start()
@@ -488,7 +492,7 @@ open class MainActivity : Activity() {
             loading.progress = pageLoading.lineProgress.coerceAtLeast(5)
             loading.alpha = 1f
             loading.visibility = android.view.View.VISIBLE
-        } else if (terminalSuccess && loading.visibility == android.view.View.VISIBLE) {
+        } else if (terminalSuccess && loading.visibility == android.view.View.VISIBLE && android.animation.ValueAnimator.areAnimatorsEnabled()) {
             loading.progress = 100
             loading.animate().alpha(0f).setDuration(120).withEndAction {
                 loading.visibility = android.view.View.GONE
@@ -579,7 +583,12 @@ open class MainActivity : Activity() {
         val u = if (url.scheme.equals("http", true)) url.buildUpon().scheme("https").build() else url
         if (!u.scheme.equals("https", true)) return false
         if (!anyHost && !appHosts.isOwn(u.host)) return false
-        startActivity(Intent(this, WindowActivity::class.java).putExtra(EXTRA_WINDOW_URL, u.toString()))
+        val intent = Intent(this, WindowActivity::class.java).putExtra(EXTRA_WINDOW_URL, u.toString())
+        if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            startActivity(intent, android.app.ActivityOptions.makeCustomAnimation(
+                this, R.anim.shell_window_enter, R.anim.shell_window_exit,
+            ).toBundle())
+        } else startActivity(intent)
         return true
     }
 

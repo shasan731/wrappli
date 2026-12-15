@@ -60,7 +60,7 @@ class HeaderBar(
         val bg = color?.let { it or 0xff000000.toInt() } ?: surfaceColor()
         fg = if (isLight(bg)) 0xde000000.toInt() else 0xffffffff.toInt()
         view.setBackgroundColor(bg)
-        view.minimumHeight = dp(64)
+        view.minimumHeight = dp(56)
         view.setContentInsetsRelative(dp(16), 0)
         view.setTitleTextAppearance(activity, R.style.ShellToolbarTitle)
         view.setSubtitleTextAppearance(activity, R.style.ShellToolbarSubtitle)

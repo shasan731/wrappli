@@ -162,7 +162,7 @@ class MenuTab(
             Edge.RIGHT -> w - r to a - r
         }
         view.animate().cancel()
-        if (animate) {
+        if (animate && android.animation.ValueAnimator.areAnimatorsEnabled()) {
             view.animate().translationX(x).translationY(y).alpha(if (scrolledAway) 0f else 1f)
                 .setDuration(200).setInterpolator(DecelerateInterpolator()).start()
         } else {

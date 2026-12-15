@@ -128,7 +128,7 @@ class PopupHost(
                 progress.progress = loadState.lineProgress.coerceAtLeast(5)
                 progress.alpha = 1f
                 progress.visibility = View.VISIBLE
-            } else if (success && progress.visibility == View.VISIBLE) {
+            } else if (success && progress.visibility == View.VISIBLE && android.animation.ValueAnimator.areAnimatorsEnabled()) {
                 progress.progress = 100
                 progress.animate().alpha(0f).setDuration(120).withEndAction {
                     progress.visibility = View.INVISIBLE
@@ -149,12 +149,21 @@ class PopupHost(
         fun painted() {
             loadState.onPaint()
             if (cover.visibility != View.VISIBLE) return
-            cover.animate().alpha(0f).setDuration(150).withEndAction { cover.visibility = View.GONE }.start()
+            cover.animate().cancel()
+            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                cover.animate().alpha(0f).setDuration(150).withEndAction { cover.visibility = View.GONE }.start()
+            } else cover.visibility = View.GONE
         }
         fun reveal() {
             if (decided) return
             decided = true
             // Slides up from the bottom: another site, shown over this one.
+            box.animate().cancel()
+            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                box.translationY = 0f
+                box.visibility = View.VISIBLE
+                return
+            }
             box.translationY = root.height.toFloat()
             box.visibility = View.VISIBLE
             box.animate().translationY(0f).setDuration(SLIDE_MS).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
@@ -349,7 +358,8 @@ class PopupHost(
         container = null
         onChange()
         fun remove() { box?.let(root::removeView); p.destroy() }
-        if (box != null && box.visibility == View.VISIBLE) {
+        box?.animate()?.cancel()
+        if (box != null && box.visibility == View.VISIBLE && android.animation.ValueAnimator.areAnimatorsEnabled()) {
             // Back down the way it came.
             box.animate().translationY(root.height.toFloat()).setDuration(SLIDE_MS)
                 .setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction(::remove).start()
