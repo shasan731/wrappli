@@ -54,6 +54,7 @@ class PageLoadingTest {
         state.onError()
         assertFalse(state.showCover)
         assertFalse(state.showLine)
+        state.onFinish()
         state.onStart()
         assertTrue(state.showCover)
     }

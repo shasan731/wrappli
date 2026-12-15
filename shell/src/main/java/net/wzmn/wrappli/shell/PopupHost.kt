@@ -119,7 +119,27 @@ class PopupHost(
             max = 100
             isIndeterminate = false
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0)
+            visibility = View.INVISIBLE
         }
+        val loadState = PageLoading()
+        fun updateProgress(success: Boolean = false) {
+            progress.animate().cancel()
+            if (loadState.showLine) {
+                progress.progress = loadState.lineProgress.coerceAtLeast(5)
+                progress.alpha = 1f
+                progress.visibility = View.VISIBLE
+            } else if (success && progress.visibility == View.VISIBLE) {
+                progress.progress = 100
+                progress.animate().alpha(0f).setDuration(120).withEndAction {
+                    progress.visibility = View.INVISIBLE
+                    progress.alpha = 1f
+                }.start()
+            } else {
+                progress.visibility = View.INVISIBLE
+                progress.alpha = 1f
+            }
+        }
+        val progressDelay = Runnable { loadState.onDelayElapsed(); updateProgress() }
         val spinner = android.widget.ProgressBar(activity).apply { isIndeterminate = true }
         val cover = FrameLayout(activity).apply {
             setBackgroundColor(pageColor)
@@ -127,6 +147,7 @@ class PopupHost(
             addView(spinner, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER))
         }
         fun painted() {
+            loadState.onPaint()
             if (cover.visibility != View.VISIBLE) return
             cover.animate().alpha(0f).setDuration(150).withEndAction { cover.visibility = View.GONE }.start()
         }
@@ -177,7 +198,13 @@ class PopupHost(
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = intercept(request)
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
-                if (request.isForMainFrame) upgradeFailed(request.url)
+                if (request.isForMainFrame) {
+                    loadState.onError()
+                    web.removeCallbacks(progressDelay)
+                    updateProgress()
+                    painted()
+                    upgradeFailed(request.url)
+                }
             }
 
             override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) {
@@ -198,6 +225,10 @@ class PopupHost(
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                val fresh = !loadState.isLoading
+                loadState.onStart()
+                if (fresh) web.postDelayed(progressDelay, 150)
+                updateProgress()
                 onNavigated(view, null)
                 url?.let(Uri::parse)?.takeIf { it.scheme == "https" || it.scheme == "http" }?.let { requested = it }
                 reveal()
@@ -208,6 +239,9 @@ class PopupHost(
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = onNavigated(view, url)
 
             override fun onPageFinished(view: WebView, url: String?) {
+                web.removeCallbacks(progressDelay)
+                loadState.onFinish()
+                updateProgress(success = true)
                 refresh.isRefreshing = false
                 painted()
                 VideoPosters.install(view)
@@ -239,8 +273,8 @@ class PopupHost(
                 return true
             }
             override fun onProgressChanged(view: WebView, newProgress: Int) {
-                progress.progress = newProgress
-                progress.visibility = if (newProgress in 0..99) View.VISIBLE else View.INVISIBLE
+                loadState.onProgress(newProgress)
+                updateProgress(success = newProgress == 100)
                 if (newProgress == 100) painted()
             }
             override fun onShowFileChooser(view: WebView, callback: android.webkit.ValueCallback<Array<Uri>>, params: FileChooserParams) =

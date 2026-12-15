@@ -66,6 +66,10 @@ open class MainActivity : Activity() {
             visibility = android.view.View.GONE
         }
     }
+    private val pageLoading = PageLoading()
+    private lateinit var firstPaintCover: FrameLayout
+    private var coverHiding = false
+    private val loadingDelay = Runnable { pageLoading.onDelayElapsed(); renderLoading() }
     private lateinit var reporter: MetadataReporter
     private lateinit var otherAddresses: OtherAddresses
     private lateinit var appHosts: AppHosts
@@ -195,9 +199,20 @@ open class MainActivity : Activity() {
         h.canGoForward = { (popups.webView ?: web).canGoForward() }
         h.quick = ::quickShare
         // The page inside Android's pull-to-refresh, with the loading line over its top edge.
+        val pageSurfaceColor = (config.backgroundColor ?: windowSurfaceColor()) or 0xff000000.toInt()
+        web.setBackgroundColor(pageSurfaceColor)
         val pageBox = FrameLayout(this)
         refresh.addView(web, android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(refresh, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        firstPaintCover = FrameLayout(this).apply {
+            setBackgroundColor(pageSurfaceColor)
+            addView(android.widget.ProgressBar(this@MainActivity).apply {
+                indeterminateTintList = android.content.res.ColorStateList.valueOf(midAccent())
+            }, FrameLayout.LayoutParams((36 * resources.displayMetrics.density).toInt(), (36 * resources.displayMetrics.density).toInt(), android.view.Gravity.CENTER))
+            if (savedInstanceState != null) visibility = android.view.View.GONE
+        }
+        if (savedInstanceState != null) pageLoading.onPaint()
+        pageBox.addView(firstPaintCover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(loading, FrameLayout.LayoutParams(MATCH_PARENT, (3 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
         errors = ErrorScreen(this, pageBox, retry = { web.reload() },
             home = { web.loadUrl(config.startUrl.toString()) },
@@ -455,6 +470,36 @@ open class MainActivity : Activity() {
         return try { values.getColor(0, 0xff121212.toInt()) } finally { values.recycle() }
     }
 
+    private fun renderLoading(terminalSuccess: Boolean = false) {
+        if (pageLoading.showCover) {
+            firstPaintCover.animate().cancel()
+            coverHiding = false
+            firstPaintCover.alpha = 1f
+            firstPaintCover.visibility = android.view.View.VISIBLE
+        } else if (firstPaintCover.visibility == android.view.View.VISIBLE && !coverHiding) {
+            coverHiding = true
+            firstPaintCover.animate().alpha(0f).setDuration(150).withEndAction {
+                firstPaintCover.visibility = android.view.View.GONE
+                coverHiding = false
+            }.start()
+        }
+        loading.animate().cancel()
+        if (pageLoading.showLine) {
+            loading.progress = pageLoading.lineProgress.coerceAtLeast(5)
+            loading.alpha = 1f
+            loading.visibility = android.view.View.VISIBLE
+        } else if (terminalSuccess && loading.visibility == android.view.View.VISIBLE) {
+            loading.progress = 100
+            loading.animate().alpha(0f).setDuration(120).withEndAction {
+                loading.visibility = android.view.View.GONE
+                loading.alpha = 1f
+            }.start()
+        } else {
+            loading.visibility = android.view.View.GONE
+            loading.alpha = 1f
+        }
+    }
+
     private fun configureWebView() {
         CookieManager.getInstance().setAcceptCookie(true)
         mediaWatch.install(web)
@@ -464,8 +509,8 @@ open class MainActivity : Activity() {
             override fun onReceivedTitle(view: WebView, title: String?) { header?.setPageTitle(errors.title ?: title) }
 
             override fun onProgressChanged(view: WebView, newProgress: Int) {
-                loading.progress = newProgress
-                loading.visibility = if (newProgress in 1..99) android.view.View.VISIBLE else android.view.View.GONE
+                pageLoading.onProgress(newProgress)
+                renderLoading(terminalSuccess = newProgress == 100)
             }
 
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
@@ -777,6 +822,11 @@ open class MainActivity : Activity() {
 
     private inner class ShellClient : WebViewClient() {
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+            if (request.isForMainFrame) {
+                pageLoading.onError()
+                web.removeCallbacks(loadingDelay)
+                renderLoading()
+            }
             val from = upgradedFrom
             if (from == null) {
                 if (request.isForMainFrame) errors.onLoadError(request.url, error.description?.toString())
@@ -789,13 +839,22 @@ open class MainActivity : Activity() {
         }
 
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: android.webkit.WebResourceResponse) {
-            if (request.isForMainFrame) errors.onHttpError(request.url, response.statusCode)
+            if (request.isForMainFrame) {
+                pageLoading.onError()
+                web.removeCallbacks(loadingDelay)
+                renderLoading()
+                errors.onHttpError(request.url, response.statusCode)
+            }
         }
 
         override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) =
             problems.onSslError(view, handler, error, pageHost, requestedHost)
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            val fresh = !pageLoading.isLoading
+            pageLoading.onStart()
+            if (fresh) web.postDelayed(loadingDelay, 150)
+            renderLoading()
             pageHost = url?.let { Uri.parse(it).host }
             errors.onPageStarted(url)
             if (findOpen) find.onNavigated(view)
@@ -842,12 +901,17 @@ open class MainActivity : Activity() {
                 ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
+            pageLoading.onPaint()
+            renderLoading()
             installWindowClose(view)
             VideoPosters.install(view)
             DownloadHooks.install(view)
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
+            web.removeCallbacks(loadingDelay)
+            pageLoading.onFinish()
+            renderLoading(terminalSuccess = true)
             refresh.isRefreshing = false
             errors.onPageFinished(view, url)
             installWindowClose(view)
