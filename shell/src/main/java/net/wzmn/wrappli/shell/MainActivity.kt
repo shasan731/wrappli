@@ -108,6 +108,7 @@ open class MainActivity : Activity() {
     // Android 13+ back handling. Registered only while the WebView has history, so that when it
     // has none the system handles back (closing the app, with the predictive-back animation).
     private var backCallback: OnBackInvokedCallback? = null
+    private var imeVisible = false
 
     override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(AppLanguage.wrap(base))
 
@@ -920,7 +921,7 @@ open class MainActivity : Activity() {
     private fun updateBackCallback() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val dispatcher = onBackInvokedDispatcher
-        if (fullscreen.isOn || findOpen || web.canGoBack() || popups.isOpen) {
+        if (currentBackTarget() != BackTarget.SYSTEM) {
             if (backCallback == null) {
                 backCallback = OnBackInvokedCallback { goBack() }.also {
                     dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
@@ -932,17 +933,23 @@ open class MainActivity : Activity() {
         }
     }
 
+    private fun currentBackTarget() = backTarget(fullscreen.isOn, findOpen, popups.isOpen, web.canGoBack(), imeVisible)
+
     private fun goBack() {
-        if (fullscreen.isOn) fullscreen.hide()
-        else if (findOpen) find.close()
-        else if (!popups.back()) web.goBack()
+        when (currentBackTarget()) {
+            BackTarget.FULLSCREEN -> fullscreen.hide()
+            BackTarget.FIND -> find.close()
+            BackTarget.POPUP -> popups.back()
+            BackTarget.PAGE -> web.goBack()
+            BackTarget.SYSTEM -> Unit
+        }
         updateBackCallback()
     }
 
     @Deprecated("Used only below Android 13")
     override fun onBackPressed() {
         if (AppLock.isCovered(this)) { moveTaskToBack(true); return }
-        if (fullscreen.isOn || findOpen || popups.isOpen || web.canGoBack()) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
+        if (currentBackTarget() != BackTarget.SYSTEM) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     // ---- long press on a link or an image: a menu, as in a browser ----
