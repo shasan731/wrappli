@@ -118,6 +118,7 @@
         <activity
             android:name="net.wzmn.wrappli.shell.WindowActivity"
             android:supportsPictureInPicture="true"
+            android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="false" />
 
@@ -125,6 +126,7 @@
         <activity
             android:name="net.wzmn.wrappli.shell.MainActivity"
             android:supportsPictureInPicture="true"
+            android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="true"
             android:launchMode="singleTask">

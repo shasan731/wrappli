@@ -15,7 +15,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.WindowInsets
 import android.os.Message
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -109,6 +108,8 @@ open class MainActivity : Activity() {
     // has none the system handles back (closing the app, with the predictive-back animation).
     private var backCallback: OnBackInvokedCallback? = null
     private var imeVisible = false
+    private lateinit var shellRoot: FrameLayout
+    private var shellSurfaceColor = 0
 
     override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(AppLanguage.wrap(base))
 
@@ -147,6 +148,7 @@ open class MainActivity : Activity() {
         // not there to open it.
         val localToggles = !link.isGenuine()
         val root = FrameLayout(this)
+        shellRoot = root
         // Header (optional) above the page; pop-ups and the floating button go on top in root.
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         // The header bar or, while it is hidden, the floating menu button: chosen in the app's own
@@ -220,12 +222,8 @@ open class MainActivity : Activity() {
         t.setActive(!showHeader)
         column.addView(pageBox, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         root.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        root.setOnApplyWindowInsetsListener { v, insets -> applyInsets(v, insets) }
-        // The system bars are transparent (edge-to-edge); the padding area behind them shows the theme color.
-        config.themeColor?.let { color ->
-            root.setBackgroundColor(color or 0xff000000.toInt())
-            setLightBars(isLight(color))
-        }
+        shellSurfaceColor = (config.themeColor ?: config.backgroundColor ?: windowSurfaceColor()) or 0xff000000.toInt()
+        root.setBackgroundColor(shellSurfaceColor)
         setContentView(root)
         useCutout()
         // Always, also when not full screen: after full screen was turned off in Wrappli the screen
@@ -246,6 +244,11 @@ open class MainActivity : Activity() {
             showMenu = { anchor ->
                 PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = PageMenu.TOP, enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
             })
+        applyShellInsets(root, window, config.fullScreen, config.keepNavigationBar, shellSurfaceColor) { visible ->
+            imeVisible = visible
+            tab?.setImeVisible(visible)
+            updateBackCallback()
+        }
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).
         WebPush.installServiceWorkerClient(this, config)
@@ -447,27 +450,9 @@ open class MainActivity : Activity() {
         return target
     }
 
-    @Suppress("DEPRECATION")
-    private fun applyInsets(v: android.view.View, insets: WindowInsets): WindowInsets {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // Full screen: the page goes up to the edges, around the camera too, as a full-screen
-            // video does (keeping the camera's strip free left a bar the height of the status bar).
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            return WindowInsets.CONSUMED
-        }
-        // Android 10: the hidden bars still report their size (stable layout); the page takes the room.
-        if (config.fullScreen) {
-            // Only the status bar hidden: the navigation bar keeps its room at the bottom (or side).
-            if (config.keepNavigationBar) v.setPadding(insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
-            else v.setPadding(0, 0, 0, 0)
-            return insets.consumeSystemWindowInsets()
-        }
-        v.setPadding(
-            insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
-            insets.systemWindowInsetRight, insets.systemWindowInsetBottom,
-        )
-        return insets.consumeSystemWindowInsets()
+    private fun windowSurfaceColor(): Int {
+        val values = obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground))
+        return try { values.getColor(0, 0xff121212.toInt()) } finally { values.recycle() }
     }
 
     private fun configureWebView() {
@@ -664,6 +649,11 @@ open class MainActivity : Activity() {
     private fun applyScreen() {
         useCutout()
         if (!fullscreen.isOn) fullscreen.setBars(visible = !config.fullScreen, keepNavigation = config.keepNavigationBar)
+        applyShellInsets(shellRoot, window, config.fullScreen, config.keepNavigationBar, shellSurfaceColor) { visible ->
+            imeVisible = visible
+            tab?.setImeVisible(visible)
+            updateBackCallback()
+        }
         header?.view?.visibility = if (showHeader && !isInPictureInPictureMode) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
         window.decorView.requestApplyInsets()
@@ -877,27 +867,6 @@ open class MainActivity : Activity() {
             if (findOpen) find.onNavigated(view, url)
             updateBackCallback()
             header?.setPageUrl(url, outsideScope = url != null && !config.inScope(Uri.parse(url)))
-        }
-    }
-
-    private fun isLight(color: Int): Boolean {
-        val r = (color shr 16) and 0xff
-        val g = (color shr 8) and 0xff
-        val b = color and 0xff
-        return (0.299 * r + 0.587 * g + 0.114 * b) > 160
-    }
-
-    /** Dark status and navigation bar icons on a light theme color, light icons on a dark one. */
-    @Suppress("DEPRECATION")
-    private fun setLightBars(light: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.decorView.post { window.insetsController?.setSystemBarsAppearance(if (light) mask else 0, mask) }
-        } else {
-            val flags = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-            window.decorView.systemUiVisibility = if (light) window.decorView.systemUiVisibility or flags
-            else window.decorView.systemUiVisibility and flags.inv()
         }
     }
 

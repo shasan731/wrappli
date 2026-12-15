@@ -3,6 +3,7 @@
     <style name="Shell" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
     </style>
 
     <!-- Two lines in a 64dp bar, like Chrome's custom tabs: title 17sp, address or page title 13sp,
