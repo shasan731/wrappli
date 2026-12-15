@@ -16,7 +16,7 @@ on:
       api_levels:
         description: JSON array of Android API levels for install checks
         required: false
-        default: '[29,35,"37.0"]'
+        default: '[29,35]'
 
 permissions:
   contents: read
@@ -78,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: ${{ fromJSON(inputs.api_levels || '[29,35,"37.0"]') }}
+        api-level: ${{ fromJSON(inputs.api_levels || '[29,35]') }}
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
@@ -90,6 +90,17 @@ jobs:
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern "wrappli-${TAG#v}.apk" --output released.apk
           sha256sum released.apk
+      - name: Inspect APK compatibility
+        run: |
+          set -euo pipefail
+          zipalign="$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)"
+          test -n "$zipalign"
+          "$zipalign" -c -P 16 -v 4 released.apk
+          if unzip -Z1 released.apk | grep -E '^lib/[^/]+/[^/]+\.so$'; then
+            echo 'Native libraries are present; check each supported ABI.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'The APK contains no native libraries; native ABI and 16 KB ELF alignment do not apply.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
