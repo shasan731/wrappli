@@ -2,12 +2,15 @@ package net.wzmn.wrappli.shell
 
 import android.graphics.Rect
 import android.os.Build
+import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.webkit.WebView
 import android.widget.FrameLayout
+import android.widget.TextView
 import android.widget.Toolbar
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -86,11 +89,79 @@ class ShellUiSmokeTest {
         }
     }
 
+    @Test fun signInPopupKeepsItsOriginAndBackReturnsToThePage() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            loadPage(scenario, "https://example.org/", "<a href='https://accounts.example.net/sign-in' target='_blank' style='display:block;height:150px;font-size:30px'>Sign in</a>")
+            await(scenario) { web(it).progress == 100 }
+            scenario.onActivity { web(it).clearHistory() }
+            tapPage(scenario)
+            await(scenario) { popup(it).isOpen }
+            scenario.onActivity { activity ->
+                val child = popup(activity).webView!!
+                child.stopLoading()
+                child.loadDataWithBaseURL("https://accounts.example.net/sign-in", "<html><head><title>Account sign in</title></head><body>Form</body></html>", "text/html", "UTF-8", null)
+            }
+            await(scenario) { activity ->
+                findView(activity.window.decorView) { it is TextView && it.text == "accounts.example.net" && it.isShown } != null &&
+                    findView(activity.window.decorView) { it is TextView && it.text == "Account sign in" && it.isShown } != null
+            }
+            scenario.onActivity { popup(it).webView!!.clearHistory() }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            await(scenario) { activity -> !popup(activity).isOpen && !activity.isFinishing && web(activity).url?.startsWith("https://example.org/") == true }
+        }
+    }
+
+    @Test fun firstBackDismissesKeyboardWithoutLeavingThePage() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            loadPage(scenario, "https://example.org/form", "<input id='entry' style='display:block;width:90%;height:90px'><div style='position:fixed;bottom:0;height:48px'>Continue</div>")
+            await(scenario) { web(it).progress == 100 }
+            scenario.onActivity { web(it).clearHistory() }
+            tapPage(scenario)
+            await(scenario) { keyboardVisible(it) }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            await(scenario) { activity ->
+                !keyboardVisible(activity) && !activity.isFinishing && web(activity).url?.endsWith("/form") == true
+            }
+            scenario.onActivity { activity ->
+                val visible = Rect()
+                assertTrue(web(activity).getGlobalVisibleRect(visible))
+                assertTrue("page remains visible after keyboard closes", visible.height() > 100)
+            }
+        }
+    }
+
     private fun loadPage(scenario: ActivityScenario<MainActivity>, url: String, body: String) {
         scenario.onActivity { activity ->
             web(activity).stopLoading()
             web(activity).loadDataWithBaseURL(url, "<!doctype html><html><body>$body</body></html>", "text/html", "UTF-8", null)
         }
+    }
+
+    private fun popup(activity: MainActivity): PopupHost = MainActivity::class.java.getDeclaredField("popups")
+        .apply { isAccessible = true }.get(activity) as PopupHost
+
+    private fun keyboardVisible(activity: MainActivity): Boolean {
+        if (Build.VERSION.SDK_INT >= 30) {
+            return activity.window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true
+        }
+        val frame = Rect()
+        activity.window.decorView.getWindowVisibleDisplayFrame(frame)
+        return activity.window.decorView.rootView.height - frame.bottom > 200 * activity.resources.displayMetrics.density
+    }
+
+    private fun tapPage(scenario: ActivityScenario<MainActivity>) {
+        var x = 0f
+        var y = 0f
+        scenario.onActivity { activity ->
+            val location = IntArray(2)
+            web(activity).getLocationOnScreen(location)
+            x = location[0] + 50f
+            y = location[1] + 50f
+        }
+        val down = SystemClock.uptimeMillis()
+        instrumentation.sendPointerSync(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x, y, 0))
+        instrumentation.sendPointerSync(MotionEvent.obtain(down, down + 80, MotionEvent.ACTION_UP, x, y, 0))
+        instrumentation.waitForIdleSync()
     }
 
     private fun await(scenario: ActivityScenario<MainActivity>, condition: (MainActivity) -> Boolean) {

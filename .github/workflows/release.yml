@@ -62,7 +62,7 @@ jobs:
           docker run --rm -v "$PWD:/app" -v "$HOME/gradle:/gradle" -w /app \
             -e WRAPPLI_KEYSTORE_FILE=/app/.release-signing/wrappli-release.p12 \
             -e WRAPPLI_KEYSTORE_PASSWORD wrapp-builder \
-            ./gradlew --console=plain --no-daemon :shell:testDebugUnitTest :manager:assembleRelease
+            ./gradlew --console=plain --no-daemon :shell:testDebugUnitTest :manager:testDebugUnitTest :apkengine:test :webmanifest:test :manager:assembleRelease
           apk=manager/build/outputs/apk/release/manager-release.apk
           test -s "$apk"
           docker run --rm -v "$PWD:/app" -w /app wrapp-builder \

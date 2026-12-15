@@ -831,7 +831,7 @@ open class MainActivity : Activity() {
 
     private inner class ShellClient : WebViewClient() {
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
-            if (request.isForMainFrame) {
+            if (request.isForMainFrame && shouldEndLoadingForError(error.description?.toString())) {
                 pageLoading.onError()
                 web.removeCallbacks(loadingDelay)
                 renderLoading()
@@ -848,12 +848,7 @@ open class MainActivity : Activity() {
         }
 
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: android.webkit.WebResourceResponse) {
-            if (request.isForMainFrame) {
-                pageLoading.onError()
-                web.removeCallbacks(loadingDelay)
-                renderLoading()
-                errors.onHttpError(request.url, response.statusCode)
-            }
+            if (request.isForMainFrame) errors.onHttpError(request.url, response.statusCode)
         }
 
         override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) =

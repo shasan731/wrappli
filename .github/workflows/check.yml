@@ -23,7 +23,7 @@ jobs:
       - name: Test and build
         run: |
           docker run --rm -v "$PWD:/app" -v "$HOME/gradle:/gradle" -w /app wrapp-builder \
-            ./gradlew --console=plain --no-daemon :shell:testDebugUnitTest :shell:assembleRelease :manager:assembleRelease
+            ./gradlew --console=plain --no-daemon :shell:testDebugUnitTest :manager:testDebugUnitTest :apkengine:test :webmanifest:test :shell:assembleRelease :manager:assembleRelease
       - name: Upload test reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
