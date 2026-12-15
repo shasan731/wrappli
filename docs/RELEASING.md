@@ -44,10 +44,11 @@ for every future update.
    gh attestation verify wrappli-<version>.apk --repo shasan731/wrappli
    ```
 
-Keep the password and encrypted key for recovery. Losing both means installed Wrappli users cannot
-receive compatible updates, and the keys it keeps for their generated apps would be lost if they
-had to reinstall. The older local `WRAPPLI_KEYSTORE` properties-file option remains for development;
-public releases use GitHub Actions only.
+Keep separate backups of the password and encrypted key. If either is lost from GitHub and all
+backups, installed Wrappli users cannot receive compatible updates; reinstalling under a new key
+also loses the app-signing keys Wrappli keeps for their generated apps. The older local
+`WRAPPLI_KEYSTORE` properties-file option remains for development; public releases use GitHub
+Actions only.
 
 ## Obtainium
 

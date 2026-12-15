@@ -41,6 +41,7 @@ class ShellUiSmokeTest {
                     .get(activity) as FrameLayout
                 web.progress == 100 && cover.visibility == View.GONE
             }
+            var firstUrl: String? = null
             scenario.onActivity { activity ->
                 val toolbar = find<Toolbar>(activity.window.decorView)
                 assertNotNull("new apps show the native app bar", toolbar)
@@ -53,12 +54,15 @@ class ShellUiSmokeTest {
                     val bottom = insets?.getInsets(WindowInsets.Type.navigationBars())?.bottom ?: 0
                     assertTrue("page stays above the navigation bar", visible.bottom <= activity.window.decorView.height - bottom + 2)
                 }
+                firstUrl = web(activity).url
                 web(activity).clearHistory()
                 web(activity).evaluateJavascript("history.pushState({}, '', '/second')", null)
             }
             await(scenario) { web(it).url?.endsWith("/second") == true && web(it).canGoBack() }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            await(scenario) { activity -> !activity.isFinishing && web(activity).url?.endsWith("/one") == true }
+            await(scenario, "the original page after Back") { activity ->
+                !activity.isFinishing && web(activity).url == firstUrl
+            }
         }
     }
 
@@ -93,21 +97,27 @@ class ShellUiSmokeTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             loadPage(scenario, "https://example.org/", "<a href='https://accounts.example.net/sign-in' target='_blank' style='display:block;height:150px;font-size:30px'>Sign in</a>")
             await(scenario) { web(it).progress == 100 }
-            scenario.onActivity { web(it).clearHistory() }
+            var underlyingUrl: String? = null
+            scenario.onActivity { activity ->
+                underlyingUrl = web(activity).url
+                web(activity).clearHistory()
+            }
             tapPage(scenario)
-            await(scenario) { popup(it).isOpen }
+            await(scenario, "sign-in popup open") { popup(it).isOpen }
             scenario.onActivity { activity ->
                 val child = popup(activity).webView!!
                 child.stopLoading()
                 child.loadDataWithBaseURL("https://accounts.example.net/sign-in", "<html><head><title>Account sign in</title></head><body>Form</body></html>", "text/html", "UTF-8", null)
             }
-            await(scenario) { activity ->
+            await(scenario, "popup title and origin") { activity ->
                 findView(activity.window.decorView) { it is TextView && it.text == "accounts.example.net" && it.isShown } != null &&
                     findView(activity.window.decorView) { it is TextView && it.text == "Account sign in" && it.isShown } != null
             }
             scenario.onActivity { popup(it).webView!!.clearHistory() }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            await(scenario) { activity -> !popup(activity).isOpen && !activity.isFinishing && web(activity).url?.startsWith("https://example.org/") == true }
+            await(scenario, "underlying page after popup Back") { activity ->
+                !popup(activity).isOpen && !activity.isFinishing && web(activity).url == underlyingUrl
+            }
         }
     }
 
@@ -115,12 +125,16 @@ class ShellUiSmokeTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             loadPage(scenario, "https://example.org/form", "<input id='entry' style='display:block;width:90%;height:90px'><div style='position:fixed;bottom:0;height:48px'>Continue</div>")
             await(scenario) { web(it).progress == 100 }
-            scenario.onActivity { web(it).clearHistory() }
+            var formUrl: String? = null
+            scenario.onActivity { activity ->
+                formUrl = web(activity).url
+                web(activity).clearHistory()
+            }
             tapPage(scenario)
-            await(scenario) { keyboardVisible(it) }
+            await(scenario, "keyboard visible") { keyboardVisible(it) }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            await(scenario) { activity ->
-                !keyboardVisible(activity) && !activity.isFinishing && web(activity).url?.endsWith("/form") == true
+            await(scenario, "keyboard dismissed by Back") { activity ->
+                !keyboardVisible(activity) && !activity.isFinishing && web(activity).url == formUrl
             }
             scenario.onActivity { activity ->
                 val visible = Rect()
@@ -164,7 +178,7 @@ class ShellUiSmokeTest {
         instrumentation.waitForIdleSync()
     }
 
-    private fun await(scenario: ActivityScenario<MainActivity>, condition: (MainActivity) -> Boolean) {
+    private fun await(scenario: ActivityScenario<MainActivity>, label: String = "shell state", condition: (MainActivity) -> Boolean) {
         repeat(100) {
             var ready = false
             scenario.onActivity { ready = condition(it) }
@@ -172,7 +186,7 @@ class ShellUiSmokeTest {
             Thread.sleep(100)
         }
         scenario.onActivity { activity ->
-            throw AssertionError("Timed out waiting for shell state; URL=${web(activity).url}, progress=${web(activity).progress}")
+            throw AssertionError("Timed out waiting for $label; URL=${web(activity).url}, progress=${web(activity).progress}, popup=${popup(activity).isOpen}, keyboard=${keyboardVisible(activity)}")
         }
     }
 
