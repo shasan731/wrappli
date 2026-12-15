@@ -24,7 +24,7 @@ jobs:
       - name: Test and build
         run: |
           docker run --rm -v "$PWD:/app" -v "$HOME/gradle:/gradle" -w /app wrapp-builder \
-            ./gradlew --console=plain --no-daemon :shell:testDebugUnitTest :manager:testDebugUnitTest :apkengine:test :webmanifest:test :shell:assembleRelease :manager:assembleRelease
+            ./gradlew --console=plain --no-daemon :shell:testDebugUnitTest :manager:testDebugUnitTest :apkengine:test :webmanifest:test :shell:assembleDebugAndroidTest :shell:assembleRelease :manager:assembleRelease
       - name: Make Gradle cache readable by Actions
         if: always()
         run: if [ -d "$HOME/gradle" ]; then sudo chown -R "$(id -u):$(id -g)" "$HOME/gradle"; fi
