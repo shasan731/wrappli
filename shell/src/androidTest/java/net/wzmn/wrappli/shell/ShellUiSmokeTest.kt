@@ -105,7 +105,7 @@ class ShellUiSmokeTest {
             scenario.onActivity { activity ->
                 val child = popup(activity).webView!!
                 child.stopLoading()
-                child.loadDataWithBaseURL("https://accounts.example.net/sign-in", "<html><head><title>Account sign in</title></head><body>Form</body></html>", "text/html", "UTF-8", null)
+                child.loadDataWithBaseURL("https://accounts.example.net/sign-in", "<html><head><title>Account sign in</title></head><body>Form</body></html>", "text/html", "UTF-8", "https://accounts.example.net/sign-in")
             }
             await(scenario, "popup title and origin") { activity ->
                 findView(activity.window.decorView) { it is TextView && it.text == "accounts.example.net" && it.isShown } != null &&
@@ -162,7 +162,7 @@ class ShellUiSmokeTest {
     private fun loadPage(scenario: ActivityScenario<MainActivity>, url: String, body: String) {
         scenario.onActivity { activity ->
             web(activity).stopLoading()
-            web(activity).loadDataWithBaseURL(url, "<!doctype html><html><body>$body</body></html>", "text/html", "UTF-8", null)
+            web(activity).loadDataWithBaseURL(url, "<!doctype html><html><body>$body</body></html>", "text/html", "UTF-8", url)
         }
     }
 
