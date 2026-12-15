@@ -34,7 +34,7 @@ class ShellUiSmokeTest {
 
     @Test fun pagePaintHistoryAndNativeBack() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            loadPage(scenario, "https://example.org/one", "<input id='entry'><p>First page</p>")
+            loadPage(scenario, "https://example.org/one", "<title>First page</title><p>First page</p>")
             await(scenario) { activity ->
                 val web = web(activity)
                 val cover = MainActivity::class.java.getDeclaredField("firstPaintCover").apply { isAccessible = true }
@@ -54,12 +54,12 @@ class ShellUiSmokeTest {
                     assertTrue("page stays above the navigation bar", visible.bottom <= activity.window.decorView.height - bottom + 2)
                 }
                 web(activity).clearHistory()
-                web(activity).evaluateJavascript("history.pushState({}, '', '/second')", null)
             }
-            await(scenario) { web(it).url?.endsWith("/second") == true && web(it).canGoBack() }
+            loadPage(scenario, "https://example.org/second", "<title>Second page</title><p>Second page</p>")
+            await(scenario) { web(it).title == "Second page" && web(it).canGoBack() }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "page navigation after Back") { activity ->
-                !activity.isFinishing && web(activity).url?.endsWith("/second") == false
+                !activity.isFinishing && web(activity).title == "First page"
             }
         }
     }
@@ -114,14 +114,14 @@ class ShellUiSmokeTest {
             scenario.onActivity { activity ->
                 val child = popup(activity).webView!!
                 child.clearHistory()
-                child.evaluateJavascript("history.pushState({}, '', '/popup-second')", null)
+                child.loadDataWithBaseURL("https://accounts.example.net/popup-second", "<html><head><title>Account step 2</title></head><body>More</body></html>", "text/html", "UTF-8", "https://accounts.example.net/popup-second")
             }
             await(scenario, "popup page history") { activity ->
-                popup(activity).webView?.url?.endsWith("/popup-second") == true && popup(activity).webView?.canGoBack() == true
+                popup(activity).webView?.title == "Account step 2" && popup(activity).webView?.canGoBack() == true
             }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "popup history after first Back") { activity ->
-                popup(activity).isOpen && popup(activity).webView?.url?.endsWith("/popup-second") == false
+                popup(activity).isOpen && popup(activity).webView?.title == "Account sign in"
             }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "underlying page after popup Back") { activity ->
@@ -132,20 +132,18 @@ class ShellUiSmokeTest {
 
     @Test fun firstBackDismissesKeyboardWithoutLeavingThePage() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            loadPage(scenario, "https://example.org/form", "<input id='entry' style='display:block;width:90%;height:90px'><div style='position:fixed;bottom:0;height:48px'>Continue</div>")
+            loadPage(scenario, "https://example.org/start", "<title>Start page</title><p>Start page</p>")
             await(scenario) { web(it).progress == 100 }
-            scenario.onActivity { activity ->
-                web(activity).clearHistory()
-                web(activity).evaluateJavascript("history.pushState({}, '', '/form-step')", null)
-            }
+            scenario.onActivity { web(it).clearHistory() }
+            loadPage(scenario, "https://example.org/form-step", "<title>Form step</title><input id='entry' style='display:block;width:90%;height:90px'><div style='position:fixed;bottom:0;height:48px'>Continue</div>")
             await(scenario, "form page history") { activity ->
-                web(activity).url?.endsWith("/form-step") == true && web(activity).canGoBack()
+                web(activity).title == "Form step" && web(activity).canGoBack()
             }
             tapPage(scenario)
             await(scenario, "keyboard visible") { keyboardVisible(it) }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "keyboard dismissed by Back") { activity ->
-                !keyboardVisible(activity) && !activity.isFinishing && web(activity).url?.endsWith("/form-step") == true
+                !keyboardVisible(activity) && !activity.isFinishing && web(activity).title == "Form step"
             }
             scenario.onActivity { activity ->
                 val visible = Rect()
@@ -154,7 +152,7 @@ class ShellUiSmokeTest {
             }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "form history after second Back") { activity ->
-                !activity.isFinishing && web(activity).url?.endsWith("/form-step") == false
+                !activity.isFinishing && web(activity).title == "Start page"
             }
         }
     }
@@ -162,7 +160,7 @@ class ShellUiSmokeTest {
     private fun loadPage(scenario: ActivityScenario<MainActivity>, url: String, body: String) {
         scenario.onActivity { activity ->
             web(activity).stopLoading()
-            web(activity).loadDataWithBaseURL(url, "<!doctype html><html><body>$body</body></html>", "text/html", "UTF-8", url)
+            web(activity).loadDataWithBaseURL(url, "<!doctype html><html>$body</html>", "text/html", "UTF-8", url)
         }
     }
 
@@ -201,7 +199,9 @@ class ShellUiSmokeTest {
             Thread.sleep(100)
         }
         scenario.onActivity { activity ->
-            throw AssertionError("Timed out waiting for $label; URL=${web(activity).url}, progress=${web(activity).progress}, popup=${popup(activity).isOpen}, keyboard=${keyboardVisible(activity)}")
+            val main = web(activity)
+            val child = popup(activity).webView
+            throw AssertionError("Timed out waiting for $label; URL=${main.url}, title=${main.title}, history=${main.copyBackForwardList().size}, canGoBack=${main.canGoBack()}, progress=${main.progress}, popup=${popup(activity).isOpen}, popupTitle=${child?.title}, popupHistory=${child?.copyBackForwardList()?.size}, popupCanGoBack=${child?.canGoBack()}, keyboard=${keyboardVisible(activity)}")
         }
     }
 

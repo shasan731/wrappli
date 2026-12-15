@@ -1,7 +1,7 @@
 # Graph Report - native-app-shell  (2026-12-15)
 
 ## Corpus Check
-- 167 files · ~130,090 words
+- 167 files · ~130,117 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 381 file(s) not represented in the graph (top: .xml 369, .properties 4, (none) 3)
 - WARNING: 381 of 571 files seen (67%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4305e5c2`
+- Built from commit: `471bd8e7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -391,7 +391,7 @@ Cohesion: 0.40
 Nodes (5): 1. GNU GPL v3.0 or later — free, 2. Commercial license — on request, Licensing, Third-party code, Why both
 
 ## Knowledge Gaps
-- **58 isolated node(s):** `Failed`, `Pending`, `CHECKING`, `FAILED`, `LATEST` (+53 more)
+- **58 isolated node(s):** `Failed`, `Pending`, `GRADLE_USER_HOME`, `ASK`, `BATTERY_REFUSED` (+53 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 492 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **60 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -399,15 +399,15 @@ Nodes (5): 1. GNU GPL v3.0 or later — free, 2. Commercial license — on reque
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `MainActivity` connect `MainActivity` to `ManagerLink`, `Json`, `PopupHost.kt`, `android`, `MainActivity`, `MenuTab`, `android`, `AdBlock.kt`, `ConnectionProblems`, `AppUpdates`, `MetadataReporter.kt`, `SiteActions`, `HeaderBar`, `FindInPage.kt`, `OtherApps.kt`, `ShellUiSmokeTest.kt`, `SitePermissions`, `shell/MainActivity.kt`, `build`, `MetadataReporter`, `.onNewIntent`, `MediaWatch.kt`, `ShellConfig`, `.close`, `ScrollWatch.kt`, `Native feel for generated Android apps`?**
-  _High betweenness centrality (0.150) - this node is a cross-community bridge._
+  _High betweenness centrality (0.135) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `MainActivity` (e.g. with `ConnectionProblems` and `Downloads`) actually correct?**
   _`MainActivity` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Failed`, `Pending`, `CHECKING` to the rest of the system?**
+- **What connects `Failed`, `Pending`, `GRADLE_USER_HOME` to the rest of the system?**
   _58 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `WebPageReader.kt` be split into smaller, more focused modules?**
   _Cohesion score 0.11384615384615385 - nodes in this community are weakly interconnected._
 - **Why does `LinkHandler` connect `LinkHandler` to `.build`, `manager/MainActivity.kt`, `MetadataReporter.kt`, `SiteActions`, `SiteMetadata`, `ShellConfig`, `ManagerController.kt`, `AppRecord`, `.parse`, `assertequals`, `shell/MainActivity.kt`?**
-  _High betweenness centrality (0.055) - this node is a cross-community bridge._
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `ManagerController` (e.g. with `.onCreate()` and `UserScriptsModel`) actually correct?**
   _`ManagerController` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `UserScriptsModel` be split into smaller, more focused modules?**
