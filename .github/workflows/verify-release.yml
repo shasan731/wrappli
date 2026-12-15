@@ -85,6 +85,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: android-actions/setup-android@v4
+      # Ubuntu 24.04 ships cmdline-tools 12, whose avdmanager writes
+      # target=android-0 for Android 17's minor-versioned system image.
+      - name: Update Android 17 emulator tools
+        if: matrix.api-level == '37.0'
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools"
+          yes | "$sdk/latest/bin/sdkmanager" --install 'cmdline-tools;latest' > /dev/null
+          if [ -d "$sdk/latest-2" ]; then
+            mv "$sdk/latest" "$sdk/preinstalled"
+            mv "$sdk/latest-2" "$sdk/latest"
+          fi
+          version="$("$sdk/latest/bin/sdkmanager" --version 2>/dev/null | grep -Eo '^[0-9][0-9.]*' | head -n 1)"
+          test -n "$version"
+          test "${version%%.*}" -ge 20
+          echo "Android SDK command-line tools $version"
       - name: Download published APK
         run: |
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
