@@ -59,7 +59,7 @@ class ShellUiSmokeTest {
             await(scenario) { web(it).title == "Second page" && web(it).canGoBack() }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "page navigation after Back") { activity ->
-                !activity.isFinishing && web(activity).title == "First page"
+                !activity.isFinishing && web(activity).copyBackForwardList().currentIndex == 0
             }
         }
     }
@@ -121,7 +121,7 @@ class ShellUiSmokeTest {
             }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "popup history after first Back") { activity ->
-                popup(activity).isOpen && popup(activity).webView?.title == "Account sign in"
+                popup(activity).isOpen && popup(activity).webView?.copyBackForwardList()?.currentIndex == 0
             }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "underlying page after popup Back") { activity ->
@@ -152,7 +152,7 @@ class ShellUiSmokeTest {
             }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "form history after second Back") { activity ->
-                !activity.isFinishing && web(activity).title == "Start page"
+                !activity.isFinishing && web(activity).copyBackForwardList().currentIndex == 0
             }
         }
     }
