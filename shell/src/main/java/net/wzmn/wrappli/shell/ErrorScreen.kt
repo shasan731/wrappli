@@ -88,7 +88,7 @@ class ErrorScreen(
         val d = description.orEmpty()
         // Not failures to show: a navigation cancelled or handed elsewhere (a download, another app),
         // certificate problems (their own dialog), our own blocking.
-        if (IGNORED.any { d.contains(it) }) return
+        if (!shouldEndLoadingForError(d)) return
         failedUrl = url.toString()
         // The site answered an error with an empty page (WebView then shows its own error page).
         if (d.contains("HTTP_RESPONSE_CODE_FAILURE")) {
@@ -214,7 +214,6 @@ class ErrorScreen(
     }
 
     private companion object {
-        val IGNORED = listOf("ERR_ABORTED", "ERR_CERT", "ERR_SSL", "ERR_BAD_SSL", "ERR_UNKNOWN_URL_SCHEME", "ERR_BLOCKED_BY", "ERR_CLEARTEXT_NOT_PERMITTED", "ERR_FAILED")
         /** True when the page shows nothing at all (the site answered an error with an empty body). */
         const val EMPTY_PAGE = "(function(){var b=document.body;if(!b)return true;" +
             "return b.innerText.trim().length<3&&!document.querySelector('img,video,canvas,svg,iframe,object,embed')})()"

@@ -1,0 +1,84 @@
+name: Publish Wrappli APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: publish-wrappli
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'shasan731/wrappli' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/gradle
+          key: ${{ runner.os }}-release-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-release-gradle-
+      - name: Check release inputs
+        env:
+          WRAPPLI_KEYSTORE_PASSWORD: ${{ secrets.WRAPPLI_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test ${#WRAPPLI_KEYSTORE_PASSWORD} -ge 32 || { echo 'Release password secret is missing or too short.' >&2; exit 1; }
+          test -s signing/wrappli-release.p12.enc || { echo 'Run Create release signing key first.' >&2; exit 1; }
+          version=$(awk -F '"' '/versionName =/ {print $2; exit}' manager/build.gradle.kts)
+          test -n "$version"
+          tag="v$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "Tag $tag already exists; bump versionCode and versionName first." >&2
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - name: Decrypt key on the runner
+        env:
+          WRAPPLI_KEYSTORE_PASSWORD: ${{ secrets.WRAPPLI_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p .release-signing
+          openssl enc -d -aes-256-cbc -salt -pbkdf2 -iter 600000 \
+            -pass env:WRAPPLI_KEYSTORE_PASSWORD \
+            -in signing/wrappli-release.p12.enc -out .release-signing/wrappli-release.p12
+          keytool -list -keystore .release-signing/wrappli-release.p12 -storetype PKCS12 \
+            -storepass:env WRAPPLI_KEYSTORE_PASSWORD >/dev/null
+      - name: Build environment
+        run: docker build -t wrapp-builder - < docker/builder.Containerfile
+      - name: Test, build, and verify signed APK
+        env:
+          WRAPPLI_KEYSTORE_PASSWORD: ${{ secrets.WRAPPLI_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD:/app" -v "$HOME/gradle:/gradle" -w /app \
+            -e WRAPPLI_KEYSTORE_FILE=/app/.release-signing/wrappli-release.p12 \
+            -e WRAPPLI_KEYSTORE_PASSWORD wrapp-builder \
+            ./gradlew --console=plain --no-daemon :shell:testDebugUnitTest :manager:testDebugUnitTest :apkengine:test :webmanifest:test :manager:assembleRelease
+          apk=manager/build/outputs/apk/release/manager-release.apk
+          test -s "$apk"
+          docker run --rm -v "$PWD:/app" -w /app wrapp-builder \
+            /opt/android-sdk/build-tools/36.0.0/apksigner verify --print-certs "$apk"
+          cp "$apk" "wrappli-$VERSION.apk"
+          {
+            echo "## Wrappli $TAG"
+            echo "APK SHA-256: \`$(sha256sum "wrappli-$VERSION.apk" | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Make Gradle cache readable by Actions
+        if: always()
+        run: if [ -d "$HOME/gradle" ]; then sudo chown -R "$(id -u):$(id -g)" "$HOME/gradle"; fi
+      - name: Publish on this fork
+        run: gh release create "$TAG" "wrappli-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Wrappli $TAG" --generate-notes --latest
+      - name: Independently verify published APK
+        run: gh workflow run verify-release.yml --repo "$GITHUB_REPOSITORY" --ref master -f tag="$TAG"
+      - name: Remove plaintext key
+        if: always()
+        run: rm -rf .release-signing

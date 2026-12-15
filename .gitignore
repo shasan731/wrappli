@@ -14,3 +14,12 @@ local/
 keystore.properties
 docs/memory/
 CLAUDE.md
+/graphify-out/cache/
+/graphify-out/.graphify_*
+/graphify-out/.graphify_analysis.json
+/graphify-out/.graphify_build.json
+/graphify-out/.graphify_partition_cache.json
+/graphify-out/manifest.json
+/.worktrees/
+/.superpowers/
+/.release-signing/

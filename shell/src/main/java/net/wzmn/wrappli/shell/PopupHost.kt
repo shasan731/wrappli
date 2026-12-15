@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -94,8 +95,12 @@ class PopupHost(
         }
         val title = TextView(activity).apply {
             setSingleLine(); ellipsize = TextUtils.TruncateAt.END
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setTypeface(typeface, Typeface.BOLD)
+        }
+        val origin = TextView(activity).apply {
+            setSingleLine(); ellipsize = TextUtils.TruncateAt.END
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
         }
         // Hidden until its first address is known: a page of the site itself goes to its own
         // screen instead, and the pop-up never shows.
@@ -104,7 +109,7 @@ class PopupHost(
         // http link left the pop-up empty and the button did nothing; while a site loaded the
         // button did nothing either, 2026-11-29). Starts as the tapped link, when there was one.
         var requested: Uri? = link?.takeIf { it.scheme == "http" || it.scheme == "https" }
-        requested?.host?.let { title.text = it }
+        requested?.host?.let { title.text = it; origin.text = it }
         // A plain-http address being tried over https; if that fails, the message is shown.
         var upgradedFrom: Uri? = null
         lateinit var box: View
@@ -119,7 +124,27 @@ class PopupHost(
             max = 100
             isIndeterminate = false
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0)
+            visibility = View.INVISIBLE
         }
+        val loadState = PageLoading()
+        fun updateProgress(success: Boolean = false) {
+            progress.animate().cancel()
+            if (loadState.showLine) {
+                progress.progress = loadState.lineProgress.coerceAtLeast(5)
+                progress.alpha = 1f
+                progress.visibility = View.VISIBLE
+            } else if (success && progress.visibility == View.VISIBLE && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                progress.progress = 100
+                progress.animate().alpha(0f).setDuration(120).withEndAction {
+                    progress.visibility = View.INVISIBLE
+                    progress.alpha = 1f
+                }.start()
+            } else {
+                progress.visibility = View.INVISIBLE
+                progress.alpha = 1f
+            }
+        }
+        val progressDelay = Runnable { loadState.onDelayElapsed(); updateProgress() }
         val spinner = android.widget.ProgressBar(activity).apply { isIndeterminate = true }
         val cover = FrameLayout(activity).apply {
             setBackgroundColor(pageColor)
@@ -127,13 +152,23 @@ class PopupHost(
             addView(spinner, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER))
         }
         fun painted() {
+            loadState.onPaint()
             if (cover.visibility != View.VISIBLE) return
-            cover.animate().alpha(0f).setDuration(150).withEndAction { cover.visibility = View.GONE }.start()
+            cover.animate().cancel()
+            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                cover.animate().alpha(0f).setDuration(150).withEndAction { cover.visibility = View.GONE }.start()
+            } else cover.visibility = View.GONE
         }
         fun reveal() {
             if (decided) return
             decided = true
             // Slides up from the bottom: another site, shown over this one.
+            box.animate().cancel()
+            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                box.translationY = 0f
+                box.visibility = View.VISIBLE
+                return
+            }
             box.translationY = root.height.toFloat()
             box.visibility = View.VISIBLE
             box.animate().translationY(0f).setDuration(SLIDE_MS).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
@@ -155,6 +190,7 @@ class PopupHost(
             reveal()
             if (url.scheme == "http" || url.scheme == "https") {
                 requested = url
+                origin.text = url.host
                 if (title.text.isNullOrEmpty()) title.text = url.host
             }
             return when (url.scheme?.lowercase()) {
@@ -177,7 +213,13 @@ class PopupHost(
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = intercept(request)
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
-                if (request.isForMainFrame) upgradeFailed(request.url)
+                if (request.isForMainFrame) {
+                    loadState.onError()
+                    web.removeCallbacks(progressDelay)
+                    updateProgress()
+                    painted()
+                    upgradeFailed(request.url)
+                }
             }
 
             override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) {
@@ -198,8 +240,15 @@ class PopupHost(
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                val fresh = !loadState.isLoading
+                loadState.onStart()
+                if (fresh) web.postDelayed(progressDelay, 150)
+                updateProgress()
                 onNavigated(view, null)
-                url?.let(Uri::parse)?.takeIf { it.scheme == "https" || it.scheme == "http" }?.let { requested = it }
+                url?.let(Uri::parse)?.takeIf { it.scheme == "https" || it.scheme == "http" }?.let {
+                    requested = it
+                    origin.text = it.host
+                }
                 reveal()
             }
 
@@ -208,11 +257,15 @@ class PopupHost(
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = onNavigated(view, url)
 
             override fun onPageFinished(view: WebView, url: String?) {
+                web.removeCallbacks(progressDelay)
+                loadState.onFinish()
+                updateProgress(success = true)
                 refresh.isRefreshing = false
                 painted()
                 VideoPosters.install(view)
                 DownloadHooks.install(view)
                 if (title.text.isNullOrEmpty()) title.text = url?.let { Uri.parse(it).host }
+                if (origin.text.isNullOrEmpty()) origin.text = url?.let { Uri.parse(it).host }
             }
         }
         web.webChromeClient = object : WebChromeClient() {
@@ -239,9 +292,8 @@ class PopupHost(
                 return true
             }
             override fun onProgressChanged(view: WebView, newProgress: Int) {
-                progress.progress = newProgress
-                progress.visibility = if (newProgress in 0..99) View.VISIBLE else View.INVISIBLE
-                if (newProgress == 100) painted()
+                loadState.onProgress(newProgress)
+                updateProgress(success = newProgress == 100)
             }
             override fun onShowFileChooser(view: WebView, callback: android.webkit.ValueCallback<Array<Uri>>, params: FileChooserParams) =
                 chooseFiles(callback, params)
@@ -256,17 +308,24 @@ class PopupHost(
         val bg = themeColor?.let { it or 0xff000000.toInt() } ?: 0xff37474f.toInt()
         val fg = if (isLight(bg)) 0xff000000.toInt() else 0xffffffff.toInt()
         title.setTextColor(fg)
+        origin.setTextColor((fg and 0x00ffffff) or (0xb3 shl 24))
         // The bar's color on the page when it shows there, else the bar's text color.
         progress.progressTintList = android.content.res.ColorStateList.valueOf(if (isLight(bg) == isLight(pageColor)) fg else bg)
         spinner.indeterminateTintList = android.content.res.ColorStateList.valueOf(if (night) 0xffbbbbbb.toInt() else 0xff666666.toInt())
         val bar = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
             setBackgroundColor(bg)
             val pad = dp(12)
             // At the start side: in a right-to-left language that is the right edge.
             setPaddingRelative(pad, 0, 0, 0)
-            addView(title, LinearLayout.LayoutParams(0, dp(48), 1f).apply { gravity = Gravity.CENTER_VERTICAL; marginEnd = dp(4) })
+            addView(LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(title, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                addView(origin, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(4) })
             title.gravity = Gravity.CENTER_VERTICAL or Gravity.START
             title.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             addView(button(R.drawable.ic_open_in_new, fg, activity.getString(R.string.open_in_browser)) {
@@ -278,7 +337,7 @@ class PopupHost(
         box = LinearLayout(activity).apply {
             visibility = View.INVISIBLE
             orientation = LinearLayout.VERTICAL
-            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)))
+            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(FrameLayout(activity).apply {
                 addView(refresh, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -315,7 +374,8 @@ class PopupHost(
         container = null
         onChange()
         fun remove() { box?.let(root::removeView); p.destroy() }
-        if (box != null && box.visibility == View.VISIBLE) {
+        box?.animate()?.cancel()
+        if (box != null && box.visibility == View.VISIBLE && android.animation.ValueAnimator.areAnimatorsEnabled()) {
             // Back down the way it came.
             box.animate().translationY(root.height.toFloat()).setDuration(SLIDE_MS)
                 .setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction(::remove).start()

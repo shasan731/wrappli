@@ -15,7 +15,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.WindowInsets
 import android.os.Message
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -39,7 +38,7 @@ open class MainActivity : Activity() {
     companion object {
         private const val ACTION_COPY = "net.wzmn.wrappli.action.COPY_LINK"
         /** Where Wrappli is published (its releases; Obtainium installs from there). */
-        private const val WRAPPLI_PAGE = "https://github.com/arikw/wrappli"
+        private const val WRAPPLI_PAGE = "https://github.com/shasan731/wrappli"
         private const val ACTION_SHARE = "net.wzmn.wrappli.action.SHARE_PAGE"
         private const val ACTION_BROWSER = "net.wzmn.wrappli.action.OPEN_IN_BROWSER"
         private const val CLOSE_SCHEME = "wrappli-close"
@@ -67,6 +66,10 @@ open class MainActivity : Activity() {
             visibility = android.view.View.GONE
         }
     }
+    private val pageLoading = PageLoading()
+    private lateinit var firstPaintCover: FrameLayout
+    private var coverHiding = false
+    private val loadingDelay = Runnable { pageLoading.onDelayElapsed(); renderLoading() }
     private lateinit var reporter: MetadataReporter
     private lateinit var otherAddresses: OtherAddresses
     private lateinit var appHosts: AppHosts
@@ -80,7 +83,7 @@ open class MainActivity : Activity() {
     private var tab: MenuTab? = null
     private var headerShown = true
     /** The header bar is on screen: chosen, and the app not set to full screen (which has the menu button). */
-    private val showHeader get() = headerShown && !config.fullScreen
+    private val showHeader get() = resolveHeaderVisible(headerShown, null, config.menuStyle, config.fullScreen)
     /** What the page plays now (audible), for the "now playing" card and the floating window. */
     private var media: MediaWatch.State? = null
     private val mediaWatch = MediaWatch { s -> onMedia(s) }
@@ -108,6 +111,9 @@ open class MainActivity : Activity() {
     // Android 13+ back handling. Registered only while the WebView has history, so that when it
     // has none the system handles back (closing the app, with the predictive-back animation).
     private var backCallback: OnBackInvokedCallback? = null
+    private var imeVisible = false
+    private lateinit var shellRoot: FrameLayout
+    private var shellSurfaceColor = 0
 
     override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(AppLanguage.wrap(base))
 
@@ -146,12 +152,14 @@ open class MainActivity : Activity() {
         // not there to open it.
         val localToggles = !link.isGenuine()
         val root = FrameLayout(this)
+        shellRoot = root
         // Header (optional) above the page; pop-ups and the floating button go on top in root.
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         // The header bar or, while it is hidden, the floating menu button: chosen in the app's own
         // menu and kept per app. The manager's setting is only where a new app starts.
         val barColor = config.themeColor ?: config.backgroundColor
-        headerShown = config.headerShown ?: prefs.getBoolean(KEY_HEADER, config.menuStyle == ShellConfig.MENU_HEADER)
+        val savedHeader = if (prefs.contains(KEY_HEADER)) prefs.getBoolean(KEY_HEADER, false) else null
+        headerShown = resolveHeaderVisible(config.headerShown, savedHeader, config.menuStyle, false)
         // Quick on/off in the menu: they take effect here at once and are kept in Wrappli, like
         // the same switches in the settings screen.
         // Named after what pulling down does: "Pull to refresh" or "Pull for reader view".
@@ -187,14 +195,25 @@ open class MainActivity : Activity() {
         val toggles = { listOfNotNull(headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available || !localToggles }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
-        column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
+        column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (56 * resources.displayMetrics.density).toInt()))
         header = h
         h.canGoForward = { (popups.webView ?: web).canGoForward() }
         h.quick = ::quickShare
         // The page inside Android's pull-to-refresh, with the loading line over its top edge.
+        val pageSurfaceColor = (config.backgroundColor ?: windowSurfaceColor()) or 0xff000000.toInt()
+        web.setBackgroundColor(pageSurfaceColor)
         val pageBox = FrameLayout(this)
         refresh.addView(web, android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(refresh, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        firstPaintCover = FrameLayout(this).apply {
+            setBackgroundColor(pageSurfaceColor)
+            addView(android.widget.ProgressBar(this@MainActivity).apply {
+                indeterminateTintList = android.content.res.ColorStateList.valueOf(midAccent())
+            }, FrameLayout.LayoutParams((36 * resources.displayMetrics.density).toInt(), (36 * resources.displayMetrics.density).toInt(), android.view.Gravity.CENTER))
+            if (savedInstanceState != null) visibility = android.view.View.GONE
+        }
+        if (savedInstanceState != null) pageLoading.onPaint()
+        pageBox.addView(firstPaintCover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(loading, FrameLayout.LayoutParams(MATCH_PARENT, (3 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
         errors = ErrorScreen(this, pageBox, retry = { web.reload() },
             home = { web.loadUrl(config.startUrl.toString()) },
@@ -219,12 +238,8 @@ open class MainActivity : Activity() {
         t.setActive(!showHeader)
         column.addView(pageBox, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         root.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        root.setOnApplyWindowInsetsListener { v, insets -> applyInsets(v, insets) }
-        // The system bars are transparent (edge-to-edge); the padding area behind them shows the theme color.
-        config.themeColor?.let { color ->
-            root.setBackgroundColor(color or 0xff000000.toInt())
-            setLightBars(isLight(color))
-        }
+        shellSurfaceColor = (config.themeColor ?: config.backgroundColor ?: windowSurfaceColor()) or 0xff000000.toInt()
+        root.setBackgroundColor(shellSurfaceColor)
         setContentView(root)
         useCutout()
         // Always, also when not full screen: after full screen was turned off in Wrappli the screen
@@ -245,6 +260,11 @@ open class MainActivity : Activity() {
             showMenu = { anchor ->
                 PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = PageMenu.TOP, enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
             })
+        applyShellInsets(root, window, config.fullScreen, config.keepNavigationBar, shellSurfaceColor) { visible ->
+            imeVisible = visible
+            tab?.setImeVisible(visible)
+            updateBackCallback()
+        }
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).
         WebPush.installServiceWorkerClient(this, config)
@@ -446,27 +466,42 @@ open class MainActivity : Activity() {
         return target
     }
 
-    @Suppress("DEPRECATION")
-    private fun applyInsets(v: android.view.View, insets: WindowInsets): WindowInsets {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // Full screen: the page goes up to the edges, around the camera too, as a full-screen
-            // video does (keeping the camera's strip free left a bar the height of the status bar).
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            return WindowInsets.CONSUMED
+    private fun windowSurfaceColor(): Int {
+        val values = obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground))
+        return try { values.getColor(0, 0xff121212.toInt()) } finally { values.recycle() }
+    }
+
+    private fun renderLoading(terminalSuccess: Boolean = false) {
+        if (pageLoading.showCover) {
+            firstPaintCover.animate().cancel()
+            coverHiding = false
+            firstPaintCover.alpha = 1f
+            firstPaintCover.visibility = android.view.View.VISIBLE
+        } else if (firstPaintCover.visibility == android.view.View.VISIBLE && !coverHiding) {
+            coverHiding = true
+            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                firstPaintCover.visibility = android.view.View.GONE
+                coverHiding = false
+            } else firstPaintCover.animate().alpha(0f).setDuration(150).withEndAction {
+                firstPaintCover.visibility = android.view.View.GONE
+                coverHiding = false
+            }.start()
         }
-        // Android 10: the hidden bars still report their size (stable layout); the page takes the room.
-        if (config.fullScreen) {
-            // Only the status bar hidden: the navigation bar keeps its room at the bottom (or side).
-            if (config.keepNavigationBar) v.setPadding(insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
-            else v.setPadding(0, 0, 0, 0)
-            return insets.consumeSystemWindowInsets()
+        loading.animate().cancel()
+        if (pageLoading.showLine) {
+            loading.progress = pageLoading.lineProgress.coerceAtLeast(5)
+            loading.alpha = 1f
+            loading.visibility = android.view.View.VISIBLE
+        } else if (terminalSuccess && loading.visibility == android.view.View.VISIBLE && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            loading.progress = 100
+            loading.animate().alpha(0f).setDuration(120).withEndAction {
+                loading.visibility = android.view.View.GONE
+                loading.alpha = 1f
+            }.start()
+        } else {
+            loading.visibility = android.view.View.GONE
+            loading.alpha = 1f
         }
-        v.setPadding(
-            insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
-            insets.systemWindowInsetRight, insets.systemWindowInsetBottom,
-        )
-        return insets.consumeSystemWindowInsets()
     }
 
     private fun configureWebView() {
@@ -478,8 +513,8 @@ open class MainActivity : Activity() {
             override fun onReceivedTitle(view: WebView, title: String?) { header?.setPageTitle(errors.title ?: title) }
 
             override fun onProgressChanged(view: WebView, newProgress: Int) {
-                loading.progress = newProgress
-                loading.visibility = if (newProgress in 1..99) android.view.View.VISIBLE else android.view.View.GONE
+                pageLoading.onProgress(newProgress)
+                renderLoading(terminalSuccess = newProgress == 100)
             }
 
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
@@ -548,7 +583,12 @@ open class MainActivity : Activity() {
         val u = if (url.scheme.equals("http", true)) url.buildUpon().scheme("https").build() else url
         if (!u.scheme.equals("https", true)) return false
         if (!anyHost && !appHosts.isOwn(u.host)) return false
-        startActivity(Intent(this, WindowActivity::class.java).putExtra(EXTRA_WINDOW_URL, u.toString()))
+        val intent = Intent(this, WindowActivity::class.java).putExtra(EXTRA_WINDOW_URL, u.toString())
+        if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            startActivity(intent, android.app.ActivityOptions.makeCustomAnimation(
+                this, R.anim.shell_window_enter, R.anim.shell_window_exit,
+            ).toBundle())
+        } else startActivity(intent)
         return true
     }
 
@@ -663,6 +703,11 @@ open class MainActivity : Activity() {
     private fun applyScreen() {
         useCutout()
         if (!fullscreen.isOn) fullscreen.setBars(visible = !config.fullScreen, keepNavigation = config.keepNavigationBar)
+        applyShellInsets(shellRoot, window, config.fullScreen, config.keepNavigationBar, shellSurfaceColor) { visible ->
+            imeVisible = visible
+            tab?.setImeVisible(visible)
+            updateBackCallback()
+        }
         header?.view?.visibility = if (showHeader && !isInPictureInPictureMode) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
         window.decorView.requestApplyInsets()
@@ -786,6 +831,11 @@ open class MainActivity : Activity() {
 
     private inner class ShellClient : WebViewClient() {
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+            if (request.isForMainFrame && shouldEndLoadingForError(error.description?.toString())) {
+                pageLoading.onError()
+                web.removeCallbacks(loadingDelay)
+                renderLoading()
+            }
             val from = upgradedFrom
             if (from == null) {
                 if (request.isForMainFrame) errors.onLoadError(request.url, error.description?.toString())
@@ -805,6 +855,10 @@ open class MainActivity : Activity() {
             problems.onSslError(view, handler, error, pageHost, requestedHost)
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            val fresh = !pageLoading.isLoading
+            pageLoading.onStart()
+            if (fresh) web.postDelayed(loadingDelay, 150)
+            renderLoading()
             pageHost = url?.let { Uri.parse(it).host }
             errors.onPageStarted(url)
             if (findOpen) find.onNavigated(view)
@@ -851,12 +905,17 @@ open class MainActivity : Activity() {
                 ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
+            pageLoading.onPaint()
+            renderLoading()
             installWindowClose(view)
             VideoPosters.install(view)
             DownloadHooks.install(view)
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
+            web.removeCallbacks(loadingDelay)
+            pageLoading.onFinish()
+            renderLoading(terminalSuccess = true)
             refresh.isRefreshing = false
             errors.onPageFinished(view, url)
             installWindowClose(view)
@@ -876,27 +935,6 @@ open class MainActivity : Activity() {
             if (findOpen) find.onNavigated(view, url)
             updateBackCallback()
             header?.setPageUrl(url, outsideScope = url != null && !config.inScope(Uri.parse(url)))
-        }
-    }
-
-    private fun isLight(color: Int): Boolean {
-        val r = (color shr 16) and 0xff
-        val g = (color shr 8) and 0xff
-        val b = color and 0xff
-        return (0.299 * r + 0.587 * g + 0.114 * b) > 160
-    }
-
-    /** Dark status and navigation bar icons on a light theme color, light icons on a dark one. */
-    @Suppress("DEPRECATION")
-    private fun setLightBars(light: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.decorView.post { window.insetsController?.setSystemBarsAppearance(if (light) mask else 0, mask) }
-        } else {
-            val flags = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-            window.decorView.systemUiVisibility = if (light) window.decorView.systemUiVisibility or flags
-            else window.decorView.systemUiVisibility and flags.inv()
         }
     }
 
@@ -920,7 +958,7 @@ open class MainActivity : Activity() {
     private fun updateBackCallback() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val dispatcher = onBackInvokedDispatcher
-        if (fullscreen.isOn || findOpen || web.canGoBack() || popups.isOpen) {
+        if (currentBackTarget() != BackTarget.SYSTEM) {
             if (backCallback == null) {
                 backCallback = OnBackInvokedCallback { goBack() }.also {
                     dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
@@ -932,17 +970,23 @@ open class MainActivity : Activity() {
         }
     }
 
+    private fun currentBackTarget() = backTarget(fullscreen.isOn, findOpen, popups.isOpen, web.canGoBack(), imeVisible)
+
     private fun goBack() {
-        if (fullscreen.isOn) fullscreen.hide()
-        else if (findOpen) find.close()
-        else if (!popups.back()) web.goBack()
+        when (currentBackTarget()) {
+            BackTarget.FULLSCREEN -> fullscreen.hide()
+            BackTarget.FIND -> find.close()
+            BackTarget.POPUP -> popups.back()
+            BackTarget.PAGE -> web.goBack()
+            BackTarget.SYSTEM -> Unit
+        }
         updateBackCallback()
     }
 
     @Deprecated("Used only below Android 13")
     override fun onBackPressed() {
         if (AppLock.isCovered(this)) { moveTaskToBack(true); return }
-        if (fullscreen.isOn || findOpen || popups.isOpen || web.canGoBack()) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
+        if (currentBackTarget() != BackTarget.SYSTEM) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     // ---- long press on a link or an image: a menu, as in a browser ----

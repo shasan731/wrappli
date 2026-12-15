@@ -6,23 +6,23 @@ Categories:
 License: GPL-3.0-or-later
 AuthorName: Arik W.
 AuthorWebSite: https://wzmn.net
-SourceCode: https://github.com/arikw/wrappli
-IssueTracker: https://github.com/arikw/wrappli/issues
-Changelog: https://github.com/arikw/wrappli/releases
+SourceCode: https://github.com/shasan731/wrappli
+IssueTracker: https://github.com/shasan731/wrappli/issues
+Changelog: https://github.com/shasan731/wrappli/releases
 
 AutoName: Wrappli
 
 RepoType: git
-Repo: https://github.com/arikw/wrappli.git
+Repo: https://github.com/shasan731/wrappli.git
 # Reproducible builds: F-Droid builds from source, checks the result matches our signed APK
 # byte for byte (apart from the signature), and then publishes our APK. Users can then switch
 # between F-Droid and GitHub builds, and keep their apps' signing key.
-Binaries: https://github.com/arikw/wrappli/releases/download/v%v/wrappli-%v.apk
+Binaries: https://github.com/shasan731/wrappli/releases/download/v%v/wrappli-%v.apk
 
 Builds:
-  - versionName: 0.1.0
-    versionCode: 1
-    commit: v0.1.0
+  - versionName: 0.1.10
+    versionCode: 38
+    commit: v0.1.10
     subdir: manager
     sudo:
       - apt-get update
@@ -32,10 +32,10 @@ Builds:
       - yes
     prebuild: sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0'
 
-# SHA-256 of the release signing certificate (apksigner verify --print-certs).
-AllowedAPKSigningKeys: f4c08c38cd4a335394b6b7b88f37b0ac5346bac218fb2ad068406cb446cb7fee
+# Draft: set AllowedAPKSigningKeys to the SHA-256 shown by the GitHub key-generation run
+# before submitting this recipe. The old upstream key must not be used for fork releases.
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.1.0
-CurrentVersionCode: 1
+CurrentVersion: 0.1.10
+CurrentVersionCode: 38

@@ -3,10 +3,10 @@
     <style name="Shell" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
     </style>
 
-    <!-- Two lines in a 64dp bar, like Chrome's custom tabs: title 17sp, address or page title 13sp,
-         with room above and below. -->
+    <!-- Compact native bar: app name and a contextual page subtitle. -->
     <style name="ShellToolbarTitle" parent="android:TextAppearance.Material.Widget.Toolbar.Title">
         <item name="android:textSize">17sp</item>
         <item name="android:textStyle">normal</item>

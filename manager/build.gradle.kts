@@ -73,6 +73,20 @@ android {
  * in the project; null (unsigned release) when there is none. `storeFile` is relative to that file.
  */
 fun releaseSigning(): com.android.build.api.dsl.ApkSigningConfig? {
+    val ciStore = System.getenv("WRAPPLI_KEYSTORE_FILE")?.let(::File)
+    if (ciStore != null) {
+        val password = System.getenv("WRAPPLI_KEYSTORE_PASSWORD")
+        check(ciStore.isFile && !password.isNullOrEmpty()) { "Release keystore file or password is missing" }
+        return android.signingConfigs.create("release") {
+            storeFile = ciStore
+            storePassword = password
+            keyAlias = "wrappli"
+            keyPassword = password
+            enableV1Signing = false
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
     val f = System.getenv("WRAPPLI_KEYSTORE")?.let(::File) ?: rootProject.file("keystore.properties")
     if (!f.exists()) return null
     val p = Properties().apply { f.inputStream().use { load(it) } }

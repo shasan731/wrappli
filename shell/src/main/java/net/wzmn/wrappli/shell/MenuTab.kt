@@ -48,6 +48,8 @@ class MenuTab(
     private var updateAvailable = false
     private var scrolledAway = false
     private var dragging = false
+    private var imeVisible = false
+    private val visibleEdge get() = if (imeVisible && edge == Edge.BOTTOM) Edge.TOP else edge
 
     val view: View = object : View(activity) {
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { setColor(bg) }
@@ -58,13 +60,13 @@ class MenuTab(
             canvas.drawCircle(r, r, r, fill)
             // The dots sit in the half that shows; in the middle while dragged.
             val shift = if (dragging) 0f else r * 0.42f
-            val (cx, cy) = when (edge) {
+            val (cx, cy) = when (visibleEdge) {
                 Edge.TOP -> r to r + shift
                 Edge.BOTTOM -> r to r - shift
                 Edge.LEFT -> r + shift to r
                 Edge.RIGHT -> r - shift to r
             }
-            val upright = !dragging && (edge == Edge.LEFT || edge == Edge.RIGHT)
+            val upright = !dragging && (visibleEdge == Edge.LEFT || visibleEdge == Edge.RIGHT)
             val step = 7.5f * density
             for (i in -1..1) {
                 if (upright) canvas.drawCircle(cx, cy + i * step, 2.6f * density, dot)
@@ -147,19 +149,20 @@ class MenuTab(
         val p = view.parent as? View ?: return
         val w = p.width.toFloat(); val h = p.height.toFloat()
         if (w == 0f || h == 0f) return
-        val len = if (edge == Edge.TOP || edge == Edge.BOTTOM) w else h
+        val shown = visibleEdge
+        val len = if (shown == Edge.TOP || shown == Edge.BOTTOM) w else h
         // Keep clear of the corners.
         val margin = (size * 0.9f / len).coerceAtMost(0.5f)
         val a = along.coerceIn(margin, 1 - margin) * len
         val away = if (scrolledAway) r + 8 * density else 0f
-        val (x, y) = when (edge) {
+        val (x, y) = when (shown) {
             Edge.TOP -> a - r to -r - away
             Edge.BOTTOM -> a - r to h - r + away
             Edge.LEFT -> -r to a - r
             Edge.RIGHT -> w - r to a - r
         }
         view.animate().cancel()
-        if (animate) {
+        if (animate && android.animation.ValueAnimator.areAnimatorsEnabled()) {
             view.animate().translationX(x).translationY(y).alpha(if (scrolledAway) 0f else 1f)
                 .setDuration(200).setInterpolator(DecelerateInterpolator()).start()
         } else {
@@ -170,10 +173,20 @@ class MenuTab(
 
     /** The page scrolled up (or is at its top) or down. Only the top and bottom edges react. */
     fun onScroll(up: Boolean) {
+        if (imeVisible) return
         val away = !up && (edge == Edge.TOP || edge == Edge.BOTTOM)
         if (away == scrolledAway || dragging) return
         scrolledAway = away
         place(animate = true)
+    }
+
+    /** Keep the menu above the keyboard without changing the user's saved edge. */
+    fun setImeVisible(visible: Boolean) {
+        if (imeVisible == visible) return
+        imeVisible = visible
+        scrolledAway = false
+        view.invalidate()
+        place(animate = false)
     }
 
     fun setUpdateAvailable(on: Boolean) {
