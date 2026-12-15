@@ -1,0 +1,1 @@
+Wrappli now installs as its own app (io.github.shasan731.wrappli) instead of reusing the original Wrappli's package name with a different signature, which Play Protect blocked as harmful and phones refused to install. Installs next to the original Wrappli if you have it.

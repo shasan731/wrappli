@@ -31,6 +31,7 @@ jobs:
           set -euo pipefail
           test ${#WRAPPLI_KEYSTORE_PASSWORD} -ge 32 || { echo 'Release password secret is missing or too short.' >&2; exit 1; }
           test -s signing/wrappli-release.p12.enc || { echo 'Run Create release signing key first.' >&2; exit 1; }
+          bash .github/scripts/check-app-id.sh
           version=$(awk -F '"' '/versionName =/ {print $2; exit}' manager/build.gradle.kts)
           test -n "$version"
           tag="v$version"

@@ -12,11 +12,14 @@ android {
     }
 
     defaultConfig {
-        applicationId = "net.wzmn.wrappli"
+        // This fork's own ID. Upstream Wrappli is published as net.wzmn.wrappli, signed with its
+        // author's key; the same ID under this fork's key is what Play Protect flags as a
+        // repackaged app and Android refuses to install. Must stay different from upstream's.
+        applicationId = "io.github.shasan731.wrappli"
         minSdk = 29
         targetSdk = 36
-        versionCode = 38
-        versionName = "0.1.10"
+        versionCode = 39
+        versionName = "0.1.11"
     }
 
     buildTypes {

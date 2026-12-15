@@ -23,8 +23,8 @@
 
     <!-- To find the manager and check its signature before sending it the site's details. -->
     <queries>
-        <package android:name="net.wzmn.wrappli" />
-        <package android:name="net.wzmn.wrappli.smoke" />
+        <package android:name="io.github.shasan731.wrappli" />
+        <package android:name="io.github.shasan731.wrappli.smoke" />
         <!-- The UnifiedPush app (ntfy…) that delivers the site's push messages. -->
         <intent>
             <action android:name="org.unifiedpush.android.distributor.REGISTER" />

@@ -19,6 +19,8 @@ jobs:
           path: ~/gradle
           key: ${{ runner.os }}-gradle-instrumentation-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: ${{ runner.os }}-gradle-
+      - name: Check the manager's package name is this fork's own
+        run: bash .github/scripts/check-app-id.sh
       - name: Build environment
         run: docker build -t wrapp-builder - < docker/builder.Containerfile
       - name: Test and build

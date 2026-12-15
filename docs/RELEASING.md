@@ -13,6 +13,16 @@ differently-signed Wrappli, they must uninstall the old one first — and with i
 - One release key, kept safe and backed up, used for every channel.
 - F-Droid must publish *our* signed APK (reproducible build), not one signed with F-Droid's key.
 
+## This fork's package name
+
+This fork publishes Wrappli as `io.github.shasan731.wrappli`, not upstream's `net.wzmn.wrappli`.
+Upstream's APKs with that name are signed with upstream's key; the same name under this fork's key
+looks like a repackaged copy of that app, so Play Protect blocks it as harmful and phones refuse
+it ("App not installed") even after "Install anyway". The emulators in CI have no Play Protect and
+install it anyway, so `.github/scripts/check-app-id.sh` fails the check and release workflows if
+the name ever goes back to upstream's. Generated apps find the manager through the `<queries>` in
+`shell/src/main/AndroidManifest.xml`, which must list the same name.
+
 ## One-time GitHub setup
 
 1. In this fork, open **Settings → Secrets and variables → Actions**. Add a repository secret named
