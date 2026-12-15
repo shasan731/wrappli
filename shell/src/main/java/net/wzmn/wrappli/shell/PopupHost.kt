@@ -315,6 +315,7 @@ class PopupHost(
         val bar = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
             setBackgroundColor(bg)
             val pad = dp(12)
             // At the start side: in a right-to-left language that is the right edge.
@@ -324,7 +325,7 @@ class PopupHost(
                 gravity = Gravity.CENTER_VERTICAL
                 addView(title, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
                 addView(origin, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(4) })
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(4) })
             title.gravity = Gravity.CENTER_VERTICAL or Gravity.START
             title.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             addView(button(R.drawable.ic_open_in_new, fg, activity.getString(R.string.open_in_browser)) {
@@ -336,7 +337,7 @@ class PopupHost(
         box = LinearLayout(activity).apply {
             visibility = View.INVISIBLE
             orientation = LinearLayout.VERTICAL
-            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)))
+            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(FrameLayout(activity).apply {
                 addView(refresh, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))

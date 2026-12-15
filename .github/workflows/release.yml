@@ -72,6 +72,9 @@ jobs:
             echo "## Wrappli $TAG"
             echo "APK SHA-256: \`$(sha256sum "wrappli-$VERSION.apk" | cut -d' ' -f1)\`"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Make Gradle cache readable by Actions
+        if: always()
+        run: if [ -d "$HOME/gradle" ]; then sudo chown -R "$(id -u):$(id -g)" "$HOME/gradle"; fi
       - name: Publish on this fork
         run: gh release create "$TAG" "wrappli-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Wrappli $TAG" --generate-notes --latest
       - name: Independently verify published APK

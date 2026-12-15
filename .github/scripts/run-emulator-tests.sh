@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+export GRADLE_USER_HOME="$HOME/gradle"
 adb shell settings put secure show_ime_with_hard_keyboard 1
 for attempt in 1 2 3; do
   if ./gradlew --console=plain --no-daemon help; then break; fi

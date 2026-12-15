@@ -2,6 +2,7 @@ name: Check Android shell
 
 on:
   push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
@@ -24,6 +25,9 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/app" -v "$HOME/gradle:/gradle" -w /app wrapp-builder \
             ./gradlew --console=plain --no-daemon :shell:testDebugUnitTest :manager:testDebugUnitTest :apkengine:test :webmanifest:test :shell:assembleRelease :manager:assembleRelease
+      - name: Make Gradle cache readable by Actions
+        if: always()
+        run: if [ -d "$HOME/gradle" ]; then sudo chown -R "$(id -u):$(id -g)" "$HOME/gradle"; fi
       - name: Upload test reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -33,6 +37,7 @@ jobs:
           if-no-files-found: ignore
 
   emulator:
+    needs: build
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -47,9 +52,9 @@ jobs:
       - uses: android-actions/setup-android@v4
       - uses: actions/cache@v4
         with:
-          path: ~/.gradle
-          key: ${{ runner.os }}-emulator-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: ${{ runner.os }}-emulator-gradle-
+          path: ~/gradle
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-gradle-
       - name: Install compile SDK
         run: sdkmanager --install 'platforms;android-37.1' 'build-tools;36.0.0'
       - name: Enable KVM

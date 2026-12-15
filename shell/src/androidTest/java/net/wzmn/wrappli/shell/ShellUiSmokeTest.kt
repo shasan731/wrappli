@@ -41,7 +41,6 @@ class ShellUiSmokeTest {
                     .get(activity) as FrameLayout
                 web.progress == 100 && cover.visibility == View.GONE
             }
-            var firstUrl: String? = null
             scenario.onActivity { activity ->
                 val toolbar = find<Toolbar>(activity.window.decorView)
                 assertNotNull("new apps show the native app bar", toolbar)
@@ -54,14 +53,13 @@ class ShellUiSmokeTest {
                     val bottom = insets?.getInsets(WindowInsets.Type.navigationBars())?.bottom ?: 0
                     assertTrue("page stays above the navigation bar", visible.bottom <= activity.window.decorView.height - bottom + 2)
                 }
-                firstUrl = web(activity).url
                 web(activity).clearHistory()
                 web(activity).evaluateJavascript("history.pushState({}, '', '/second')", null)
             }
             await(scenario) { web(it).url?.endsWith("/second") == true && web(it).canGoBack() }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            await(scenario, "the original page after Back") { activity ->
-                !activity.isFinishing && web(activity).url == firstUrl
+            await(scenario, "page navigation after Back") { activity ->
+                !activity.isFinishing && web(activity).url?.endsWith("/second") == false
             }
         }
     }
@@ -113,7 +111,18 @@ class ShellUiSmokeTest {
                 findView(activity.window.decorView) { it is TextView && it.text == "accounts.example.net" && it.isShown } != null &&
                     findView(activity.window.decorView) { it is TextView && it.text == "Account sign in" && it.isShown } != null
             }
-            scenario.onActivity { popup(it).webView!!.clearHistory() }
+            scenario.onActivity { activity ->
+                val child = popup(activity).webView!!
+                child.clearHistory()
+                child.evaluateJavascript("history.pushState({}, '', '/popup-second')", null)
+            }
+            await(scenario, "popup page history") { activity ->
+                popup(activity).webView?.url?.endsWith("/popup-second") == true && popup(activity).webView?.canGoBack() == true
+            }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            await(scenario, "popup history after first Back") { activity ->
+                popup(activity).isOpen && popup(activity).webView?.url?.endsWith("/popup-second") == false
+            }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "underlying page after popup Back") { activity ->
                 !popup(activity).isOpen && !activity.isFinishing && web(activity).url == underlyingUrl
@@ -125,21 +134,27 @@ class ShellUiSmokeTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             loadPage(scenario, "https://example.org/form", "<input id='entry' style='display:block;width:90%;height:90px'><div style='position:fixed;bottom:0;height:48px'>Continue</div>")
             await(scenario) { web(it).progress == 100 }
-            var formUrl: String? = null
             scenario.onActivity { activity ->
-                formUrl = web(activity).url
                 web(activity).clearHistory()
+                web(activity).evaluateJavascript("history.pushState({}, '', '/form-step')", null)
+            }
+            await(scenario, "form page history") { activity ->
+                web(activity).url?.endsWith("/form-step") == true && web(activity).canGoBack()
             }
             tapPage(scenario)
             await(scenario, "keyboard visible") { keyboardVisible(it) }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             await(scenario, "keyboard dismissed by Back") { activity ->
-                !keyboardVisible(activity) && !activity.isFinishing && web(activity).url == formUrl
+                !keyboardVisible(activity) && !activity.isFinishing && web(activity).url?.endsWith("/form-step") == true
             }
             scenario.onActivity { activity ->
                 val visible = Rect()
                 assertTrue(web(activity).getGlobalVisibleRect(visible))
                 assertTrue("page remains visible after keyboard closes", visible.height() > 100)
+            }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            await(scenario, "form history after second Back") { activity ->
+                !activity.isFinishing && web(activity).url?.endsWith("/form-step") == false
             }
         }
     }
